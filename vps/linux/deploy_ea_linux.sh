@@ -65,13 +65,22 @@ METAEDITOR_IN_CONTAINER="$(docker exec goldbot-mt5 bash -lc 'find /config -iname
 if [ -n "${METAEDITOR_IN_CONTAINER}" ]; then
   EA_REL="${MQL5_DIR#${MT5_CONFIG}}"
   EA_CONTAINER="/config${EA_REL}/Experts/GoldBot/GoldBot_EA.mq5"
-  echo "Compiling GoldBot_EA.mq5 inside container..."
+  if [[ "${EA_CONTAINER}" == *"/drive_c/"* ]]; then
+    WIN_REL="${EA_CONTAINER#*/drive_c/}"
+    EA_WIN="C:\\${WIN_REL//\//\\}"
+  else
+    EA_WIN="Z:${EA_CONTAINER//\//\\}"
+  fi
+  META_DIR="$(dirname "${METAEDITOR_IN_CONTAINER}")"
+  echo "Compiling ${EA_WIN} inside container..."
   rm -f "${MT5_CONFIG}/goldbot_compile.log"
-  docker exec -u abc -e HOME=/config -e WINEPREFIX=/config/.wine goldbot-mt5 \
-    wine "${METAEDITOR_IN_CONTAINER}" "/compile:Z:${EA_CONTAINER//\//\\}" "/log:Z:\\config\\goldbot_compile.log" || true
+  docker exec -u abc -e HOME=/config -e WINEPREFIX=/config/.wine -e DISPLAY=:1 -w "${META_DIR}" goldbot-mt5 \
+    wine "${METAEDITOR_IN_CONTAINER}" "/compile:${EA_WIN}" "/log:Z:\\config\\goldbot_compile.log" || true
   if [ -f "${MT5_CONFIG}/goldbot_compile.log" ]; then
     echo "--- Compile Log (last 20 lines) ---"
     python3 -c 'import sys; raw=open(sys.argv[1],"rb").read(); txt=raw.decode("utf-16-le","ignore") if b"\x00" in raw[:200] else raw.decode("utf-8","ignore"); print("\n".join([l for l in txt.splitlines() if l.strip()][-20:]))' "${MT5_CONFIG}/goldbot_compile.log" || true
+  else
+    echo "[WARN] goldbot_compile.log was not created by MetaEditor."
   fi
 else
   echo "[INFO] metaeditor64.exe not located yet. Open MetaEditor inside MT5 (F4) and press F7 on GoldBot_EA.mq5."
