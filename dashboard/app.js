@@ -476,8 +476,10 @@
       vpsPanelAvailable = true;
       const card = document.getElementById("vpsControlCard");
       const text = document.getElementById("vpsContainerText");
+      const vncBtn = document.getElementById("btnOpenVnc");
       if (card) card.style.display = "block";
       if (text) text.textContent = info.container_status || "goldbot-mt5";
+      if (vncBtn) vncBtn.href = `${window.location.protocol}//${window.location.hostname}:${info.vnc_port || 3000}`;
 
       const out = document.getElementById("vpsActionOutput");
       const runAction = async (endpoint, label) => {
