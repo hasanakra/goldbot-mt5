@@ -245,6 +245,39 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
                 self._send_json(400, {"ok": False, "error": "فريم غير صالح."})
                 return
 
+            try:
+                strategy_mode = int(payload.get("strategy_mode", 0))
+            except Exception:
+                strategy_mode = 0
+            if strategy_mode not in (0, 1, 2):
+                strategy_mode = 0
+
+            default_risk = 0.5 if timeframe in ("M1", "M5") else 1.0
+            try:
+                risk_pct = float(payload.get("risk_pct", default_risk))
+            except Exception:
+                risk_pct = default_risk
+            risk_pct = max(0.1, min(5.0, risk_pct))
+
+            strat_names = {0: "Session Breakout", 1: "Trend Pullback", 2: "Mean Reversion"}
+            preset_name = "goldbot_params.set"
+            presets_dir = MT5_CONFIG_DIR / ".wine" / "drive_c" / "Program Files" / "MetaTrader 5" / "MQL5" / "Presets"
+            presets_dir.mkdir(parents=True, exist_ok=True)
+            preset_path = presets_dir / preset_name
+            preset_content = (
+                f"InpStrategyMode={strategy_mode}\n"
+                f"InpRiskPerTradePct={risk_pct:.2f}\n"
+                "InpDailyLossLimitPct=3.00\n"
+                "InpBlockExtremeVol=true\n"
+                "InpMaxSpreadPoints=100\n"
+            )
+            preset_path.write_text(preset_content, encoding="utf-8")
+            try:
+                os.chown(preset_path, 911, 911)
+            except Exception:
+                pass
+            os.chmod(preset_path, 0o644)
+
             ini_content = (
                 "[Experts]\n"
                 "AllowLiveTrading=1\n"
@@ -253,6 +286,7 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
                 "\n"
                 "[StartUp]\n"
                 "Expert=GoldBot\\GoldBot_EA\n"
+                f"ExpertParameters={preset_name}\n"
                 f"Symbol={symbol}\n"
                 f"Period={timeframe}\n"
             )
@@ -271,7 +305,7 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
                     200,
                     {
                         "ok": True,
-                        "output": f"تم تغيير الفريم إلى {timeframe} للرمز {symbol} على الحساب المربوط حالياً. انتظر 15 ثانية لتحديث الحالة الحية.",
+                        "output": f"تم التحويل إلى {symbol} {timeframe} — استراتيجية {strat_names[strategy_mode]} (مخاطرة {risk_pct:.1f}%). انتظر 20 ثانية لتحديث الحالة الحية.",
                     },
                 )
             else:

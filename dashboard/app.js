@@ -509,10 +509,15 @@
       }
 
       const quickTfSel = document.getElementById("quickTimeframe");
+      const quickStratSel = document.getElementById("quickStrategy");
       const quickSymInput = document.getElementById("quickSymbol");
       if (quickTfSel && liveStatus && liveStatus.timeframe) {
         const cleanTf = String(liveStatus.timeframe).replace("PERIOD_", "").toUpperCase();
         if ([...quickTfSel.options].some((o) => o.value === cleanTf)) quickTfSel.value = cleanTf;
+      }
+      if (quickStratSel && liveStatus && liveStatus.strategy) {
+        const sMap = { session_breakout: "0", trend_pullback: "1", mean_reversion: "2" };
+        if (sMap[liveStatus.strategy] !== undefined) quickStratSel.value = sMap[liveStatus.strategy];
       }
       if (quickSymInput && liveStatus && liveStatus.symbol) {
         quickSymInput.value = liveStatus.symbol;
@@ -523,24 +528,25 @@
         changeTfBtn.dataset.bound = "1";
         changeTfBtn.addEventListener("click", async () => {
           const timeframe = quickTfSel ? quickTfSel.value : "H1";
+          const strategy_mode = quickStratSel ? Number(quickStratSel.value) : 0;
           const symbol = quickSymInput ? (quickSymInput.value.trim().toUpperCase() || "XAUUSD") : "XAUUSD";
           changeTfBtn.disabled = true;
           if (out) {
             out.style.display = "block";
-            out.textContent = `⏳ جاري تغيير الفريم إلى ${timeframe} (${symbol})...`;
+            out.textContent = `⏳ جاري التحويل إلى ${timeframe} (${symbol})...`;
           }
           try {
             const r = await fetch("/api/change-timeframe", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ timeframe, symbol }),
+              body: JSON.stringify({ timeframe, symbol, strategy_mode }),
             });
             const j = await r.json();
             if (out) out.textContent = (j.ok ? "✅ " : "❌ ") + (j.output || j.error || "");
             setTimeout(async () => {
               liveStatus = await loadLiveStatus(true);
               renderLiveView(liveStatus);
-            }, 15000);
+            }, 20000);
           } catch (err) {
             if (out) out.textContent = `❌ تعذر تغيير الفريم: ${err.message}`;
           } finally {
