@@ -60,6 +60,7 @@ public:
    virtual bool   Evaluate(STradeSignal &sig) = 0;
    virtual string Name() const = 0;
    virtual string Key() const  = 0;
+   virtual string Diagnostics() const { return ""; }
 };
 
 #endif // __GOLDBOT_STRATEGYBASE_MQH__

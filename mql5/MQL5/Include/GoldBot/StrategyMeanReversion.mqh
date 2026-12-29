@@ -77,6 +77,19 @@ public:
 
       return false;
    }
+
+   virtual string Diagnostics() const override
+   {
+      double bb_upper = GetBufVal(m_bb_handle, 1, 1);
+      double bb_lower = GetBufVal(m_bb_handle, 2, 1);
+      double rsi1     = GetBufVal(m_rsi_handle, 0, 1);
+      double adx1     = GetBufVal(m_adx_handle, 0, 1);
+      double close1   = iClose(m_cfg.symbol, m_cfg.timeframe, 1);
+      if(bb_upper == EMPTY_VALUE || bb_lower == EMPTY_VALUE || rsi1 == EMPTY_VALUE || adx1 == EMPTY_VALUE)
+         return "Waiting for BB/RSI/ADX indicator data";
+      return StringFormat("Close=%.2f | BB=[%.2f..%.2f] | RSI=%.1f | ADX=%.1f (max %.0f)",
+                          close1, bb_lower, bb_upper, rsi1, adx1, m_cfg.mr_adx_max);
+   }
 };
 
 #endif // __GOLDBOT_STRAT_MEAN_REVERSION_MQH__

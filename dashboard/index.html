@@ -76,6 +76,7 @@
         </div>
         <p class="muted" id="liveStatusMessage" style="margin:10px 0 14px;"></p>
         <div class="kpi-grid" id="liveAccountGrid"></div>
+        <div id="liveDiagBox" style="display:none;margin-top:14px;padding:12px 14px;background:var(--panel-alt);border:1px solid var(--border);border-radius:10px;font-size:0.86rem;line-height:1.6;"></div>
       </div>
 
       <div class="card" id="vpsControlCard" style="display:none;">
@@ -90,8 +91,9 @@
           يتم تحديث بيانات الحساب والصفقات المفتوحة تلقائياً كل <strong>10 ثواني</strong>.
         </p>
         <div class="vps-actions">
-          <button id="btnDeployEa" class="refresh-btn" type="button">⚡ تحديث وترجمة الإكسبرت (v2.10)</button>
+          <button id="btnDeployEa" class="refresh-btn" type="button">⚡ تحديث وترجمة الإكسبرت (v2.20)</button>
           <button id="btnRestartMt5" class="refresh-btn" type="button">🔄 إعادة تشغيل MT5</button>
+          <button id="btnViewLogs" class="refresh-btn" type="button">📜 سجل الإكسبرت (MT5 Logs)</button>
           <a id="btnOpenVnc" class="refresh-btn" href="http://localhost:3000" target="_blank" rel="noopener" style="text-decoration:none;">🖥️ فتح شاشة MT5 (حساب ديمو)</a>
         </div>
 

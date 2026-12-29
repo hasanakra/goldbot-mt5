@@ -108,10 +108,27 @@ public:
          m_peak_equity = eq;
    }
 
+   long GetEffectiveMaxSpreadPoints() const
+   {
+      if(m_cfg.max_spread_points <= 0) return 0;
+      int digits = (int)SymbolInfoInteger(m_cfg.symbol, SYMBOL_DIGITS);
+      if(digits >= 3 && m_cfg.max_spread_points <= 200)
+         return (long)m_cfg.max_spread_points * 10;
+      return (long)m_cfg.max_spread_points;
+   }
+
    bool CanOpenNewTrade(string &block_reason)
    {
       UpdateEquityTracking();
       double eq = AccountInfoDouble(ACCOUNT_EQUITY);
+
+      // 0. Symbol trading availability check
+      long trade_mode = SymbolInfoInteger(m_cfg.symbol, SYMBOL_TRADE_MODE);
+      if(trade_mode == SYMBOL_TRADE_MODE_DISABLED || trade_mode == SYMBOL_TRADE_MODE_CLOSEONLY)
+      {
+         block_reason = StringFormat("Symbol %s trading disabled (mode=%I64d)", m_cfg.symbol, trade_mode);
+         return false;
+      }
 
       // 1. Max overall drawdown guard
       if(m_cfg.max_drawdown_pct > 0.0 && m_peak_equity > 0.0)
@@ -135,11 +152,12 @@ public:
          }
       }
 
-      // 3. Spread filter
+      // 3. Spread filter (auto-scales for 3-digit Gold brokers)
       long spread_pts = SymbolInfoInteger(m_cfg.symbol, SYMBOL_SPREAD);
-      if(m_cfg.max_spread_points > 0 && spread_pts > m_cfg.max_spread_points)
+      long max_spread = GetEffectiveMaxSpreadPoints();
+      if(max_spread > 0 && spread_pts > max_spread)
       {
-         block_reason = StringFormat("Spread %d > %d", spread_pts, m_cfg.max_spread_points);
+         block_reason = StringFormat("Spread %I64d > %I64d", spread_pts, max_spread);
          return false;
       }
 

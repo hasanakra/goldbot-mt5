@@ -4,8 +4,8 @@
 //|              Mirrors Python cloud backtest engine & dashboard    |
 //+------------------------------------------------------------------+
 #property copyright "GoldBot Project"
-#property version   "2.10"
-#property description "Modular XAUUSD EA with Session Breakout, Trend Pullback, Mean Reversion + Risk Guards + CSV Logger + Live Status JSON"
+#property version   "2.20"
+#property description "Modular XAUUSD EA with Session Breakout, Trend Pullback, Mean Reversion + Risk Guards + CSV Logger + Live Diagnostics JSON"
 
 #include <Trade\Trade.mqh>
 #include <GoldBot\Config.mqh>
@@ -26,8 +26,8 @@ input int                InpBrokerUtcOffsetHours = 2;                      // Br
 input double             InpRiskPerTradePct      = 1.0;                    // Risk per trade (%)
 input double             InpDailyLossLimitPct    = 3.0;                    // Daily loss limit (%)
 input double             InpMaxDrawdownPct       = 10.0;                   // Max drawdown guard (%)
-input int                InpMaxSpreadPoints      = 40;                     // Max spread (points)
-input int                InpSlippagePoints       = 5;                      // Max deviation/slippage (points)
+input int                InpMaxSpreadPoints      = 100;                    // Max spread (points, auto x10 on 3-digit)
+input int                InpSlippagePoints       = 10;                     // Max deviation/slippage (points)
 input bool               InpBlockExtremeVol      = true;                   // Block NewsSpike (ATR ratio >= threshold)
 input double             InpExtremeAtrRatio      = 1.8;                    // Extreme ATR ratio threshold
 
@@ -70,6 +70,7 @@ CTradeLogger        g_logger;
 CLiveStatusExporter g_live;
 CStrategyBase *g_strategy = NULL;
 SBotConfig     g_cfg;
+SLiveDiag      g_diag;
 datetime       g_last_bar_time = 0;
 
 // Active position telemetry for CSV logging
@@ -80,6 +81,34 @@ double         g_entry_tp          = 0.0;
 int            g_entry_hour_utc    = 0;
 string         g_entry_session     = "";
 double         g_entry_atr_ratio   = 1.0;
+
+void ConfigureFillingMode()
+{
+   long filling = SymbolInfoInteger(g_cfg.symbol, SYMBOL_FILLING_MODE);
+   if((filling & SYMBOL_FILLING_FOK) == SYMBOL_FILLING_FOK)
+      g_trade.SetTypeFilling(ORDER_FILLING_FOK);
+   else if((filling & SYMBOL_FILLING_IOC) == SYMBOL_FILLING_IOC)
+      g_trade.SetTypeFilling(ORDER_FILLING_IOC);
+   else
+      g_trade.SetTypeFilling(ORDER_FILLING_RETURN);
+}
+
+void RefreshAndExportLive(string status_override = "")
+{
+   g_diag.bid               = SymbolInfoDouble(g_cfg.symbol, SYMBOL_BID);
+   g_diag.ask               = SymbolInfoDouble(g_cfg.symbol, SYMBOL_ASK);
+   g_diag.digits            = (int)SymbolInfoInteger(g_cfg.symbol, SYMBOL_DIGITS);
+   g_diag.spread_points     = SymbolInfoInteger(g_cfg.symbol, SYMBOL_SPREAD);
+   g_diag.max_spread_points = g_risk.GetEffectiveMaxSpreadPoints();
+   g_diag.bars_count        = Bars(g_cfg.symbol, g_cfg.timeframe);
+   g_diag.atr_ratio         = g_risk.GetAtrRatio(1);
+   if(status_override != "")
+      g_diag.diag_status = status_override;
+   g_diag.strategy_diag     = (g_strategy != NULL) ? g_strategy.Diagnostics() : "";
+
+   string strat_key = (g_strategy != NULL) ? g_strategy.Key() : "goldbot";
+   g_live.Export(g_cfg, strat_key, g_diag);
+}
 
 bool HasOpenPosition()
 {
@@ -96,6 +125,7 @@ bool HasOpenPosition()
 
 int OnInit()
 {
+   g_diag.Reset();
    g_cfg.symbol                   = _Symbol;
    g_cfg.timeframe                = Period();
    g_cfg.strategy_mode            = InpStrategyMode;
@@ -143,12 +173,13 @@ int OnInit()
 
    g_trade.SetExpertMagicNumber(g_cfg.magic_number);
    g_trade.SetDeviationInPoints(g_cfg.slippage_points);
+   ConfigureFillingMode();
 
    if(!g_risk.Init(g_cfg))
       return INIT_FAILED;
 
    g_logger.Init();
-   EventSetTimer(60);
+   EventSetTimer(30);
 
    switch(g_cfg.strategy_mode)
    {
@@ -163,8 +194,11 @@ int OnInit()
       return INIT_FAILED;
    }
 
-   g_live.Export(g_cfg, g_strategy.Key());
-   Print("[GoldBot] Initialized strategy: ", g_strategy.Name(), " on ", g_cfg.symbol, " ", EnumToString(g_cfg.timeframe));
+   RefreshAndExportLive("Waiting for next bar / signal");
+   Print("[GoldBot] v2.20 Initialized strategy: ", g_strategy.Name(),
+         " on ", g_cfg.symbol, " ", EnumToString(g_cfg.timeframe),
+         " | Digits=", g_diag.digits, " Spread=", g_diag.spread_points,
+         "/", g_diag.max_spread_points, " Bars=", g_diag.bars_count);
    return INIT_SUCCEEDED;
 }
 
@@ -182,12 +216,13 @@ void OnDeinit(const int reason)
 
 void OnTimer()
 {
-   string strat_key = (g_strategy != NULL) ? g_strategy.Key() : "goldbot";
-   g_live.Export(g_cfg, strat_key);
+   RefreshAndExportLive();
 }
 
 void OnTick()
 {
+   g_diag.ticks_count++;
+
    // Manage trailing stop on every tick if a position is open
    if(HasOpenPosition())
    {
@@ -200,45 +235,101 @@ void OnTick()
    if(bar_time == g_last_bar_time)
       return;
    g_last_bar_time = bar_time;
+   g_diag.bars_evaluated++;
 
    string block_reason = "";
    if(!g_risk.CanOpenNewTrade(block_reason))
    {
       if(block_reason != "")
+      {
          Print("[GoldBot] Entry skipped: ", block_reason);
+         RefreshAndExportLive("Blocked: " + block_reason);
+      }
       return;
    }
 
    STradeSignal sig;
    if(!g_strategy.Evaluate(sig))
+   {
+      RefreshAndExportLive("Monitoring — waiting for signal");
       return;
+   }
 
-   double ask = SymbolInfoDouble(g_cfg.symbol, SYMBOL_ASK);
-   double bid = SymbolInfoDouble(g_cfg.symbol, SYMBOL_BID);
-   double entry_price = (sig.direction == SIGNAL_BUY) ? ask : bid;
-   double sl_dist = MathAbs(entry_price - sig.sl_price);
+   double ask    = SymbolInfoDouble(g_cfg.symbol, SYMBOL_ASK);
+   double bid    = SymbolInfoDouble(g_cfg.symbol, SYMBOL_BID);
+   double point  = SymbolInfoDouble(g_cfg.symbol, SYMBOL_POINT);
+   int    digits = (int)SymbolInfoInteger(g_cfg.symbol, SYMBOL_DIGITS);
+   if(ask <= 0.0 || bid <= 0.0 || point <= 0.0)
+   {
+      g_diag.last_order_error = "Invalid market quote (Bid/Ask=0)";
+      Print("[GoldBot] ", g_diag.last_order_error);
+      RefreshAndExportLive("Error: " + g_diag.last_order_error);
+      return;
+   }
+
+   double close1 = iClose(g_cfg.symbol, g_cfg.timeframe, 1);
+   double sl_dist = MathAbs(close1 - sig.sl_price);
+   double tp_dist = MathAbs(sig.tp_price - close1);
+
+   long stops_level  = SymbolInfoInteger(g_cfg.symbol, SYMBOL_TRADE_STOPS_LEVEL);
+   long freeze_level = SymbolInfoInteger(g_cfg.symbol, SYMBOL_TRADE_FREEZE_LEVEL);
+   double spread_px  = MathAbs(ask - bid);
+   double min_stop   = MathMax((double)(stops_level + freeze_level + 10) * point, spread_px * 1.5 + 5.0 * point);
+
+   if(sl_dist < min_stop) sl_dist = min_stop;
+   if(tp_dist < min_stop) tp_dist = min_stop;
+
+   double final_sl = 0.0;
+   double final_tp = 0.0;
+   if(sig.direction == SIGNAL_BUY)
+   {
+      final_sl = NormalizeDouble(ask - sl_dist, digits);
+      final_tp = NormalizeDouble(ask + tp_dist, digits);
+   }
+   else if(sig.direction == SIGNAL_SELL)
+   {
+      final_sl = NormalizeDouble(bid + sl_dist, digits);
+      final_tp = NormalizeDouble(bid - tp_dist, digits);
+   }
+
    double lots = g_risk.CalculateLots(sl_dist);
-   if(lots <= 0.0) return;
+   if(lots <= 0.0)
+   {
+      g_diag.last_order_error = "Calculated lot size is 0";
+      Print("[GoldBot] ", g_diag.last_order_error);
+      RefreshAndExportLive("Error: " + g_diag.last_order_error);
+      return;
+   }
 
+   ConfigureFillingMode();
    bool ok = false;
    if(sig.direction == SIGNAL_BUY)
-      ok = g_trade.Buy(lots, g_cfg.symbol, ask, sig.sl_price, sig.tp_price, sig.reason);
+      ok = g_trade.Buy(lots, g_cfg.symbol, ask, final_sl, final_tp, sig.reason);
    else if(sig.direction == SIGNAL_SELL)
-      ok = g_trade.Sell(lots, g_cfg.symbol, bid, sig.sl_price, sig.tp_price, sig.reason);
+      ok = g_trade.Sell(lots, g_cfg.symbol, bid, final_sl, final_tp, sig.reason);
 
    if(ok)
    {
-      g_active_trail_mult = sig.trailing_atr_mult;
-      g_entry_time        = TimeCurrent();
-      g_entry_sl          = sig.sl_price;
-      g_entry_tp          = sig.tp_price;
-      g_entry_hour_utc    = g_risk.GetUtcHour(g_entry_time);
-      g_entry_session     = g_risk.ClassifySession(g_entry_hour_utc);
-      g_entry_atr_ratio   = g_risk.GetAtrRatio(1);
+      g_active_trail_mult     = sig.trailing_atr_mult;
+      g_entry_time            = TimeCurrent();
+      g_entry_sl              = final_sl;
+      g_entry_tp              = final_tp;
+      g_entry_hour_utc        = g_risk.GetUtcHour(g_entry_time);
+      g_entry_session         = g_risk.ClassifySession(g_entry_hour_utc);
+      g_entry_atr_ratio       = g_risk.GetAtrRatio(1);
+      g_diag.last_order_error = "";
+      Print("[GoldBot] Order opened: ", (sig.direction == SIGNAL_BUY ? "BUY" : "SELL"),
+            " lots=", DoubleToString(lots, 2), " SL=", DoubleToString(final_sl, digits),
+            " TP=", DoubleToString(final_tp, digits), " reason=", sig.reason);
+      RefreshAndExportLive("Position open (" + sig.reason + ")");
    }
    else
    {
-      Print("[GoldBot] Order failed: ", g_trade.ResultRetcode(), " ", g_trade.ResultRetcodeDescription());
+      g_diag.last_order_error = StringFormat("Retcode %u: %s", g_trade.ResultRetcode(), g_trade.ResultRetcodeDescription());
+      Print("[GoldBot] Order failed: ", g_diag.last_order_error,
+            " (SL=", DoubleToString(final_sl, digits), " TP=", DoubleToString(final_tp, digits),
+            " Lots=", DoubleToString(lots, 2), ")");
+      RefreshAndExportLive("Order failed: " + g_diag.last_order_error);
    }
 }
 
@@ -272,7 +363,7 @@ void OnTradeTransaction(
    else if(reason_code == DEAL_REASON_SL) reason_str = "SL";
 
    string strat_key = (g_strategy != NULL) ? g_strategy.Key() : "goldbot";
-   g_live.Export(g_cfg, strat_key);
+   RefreshAndExportLive("Last trade closed (" + reason_str + ")");
    g_logger.LogClosedTrade(
       deal_ticket,
       strat_key,

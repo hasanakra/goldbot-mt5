@@ -75,6 +75,23 @@ public:
 
       return false;
    }
+
+   virtual string Diagnostics() const override
+   {
+      double fast_ema = GetBufVal(m_fast_ema_handle, 0, 1);
+      double slow_ema = GetBufVal(m_slow_ema_handle, 0, 1);
+      double rsi1     = GetBufVal(m_rsi_handle, 0, 1);
+      double rsi2     = GetBufVal(m_rsi_handle, 0, 2);
+      double atr_val  = GetBufVal(m_atr_handle, 0, 1);
+      if(fast_ema == EMPTY_VALUE || slow_ema == EMPTY_VALUE || rsi1 == EMPTY_VALUE || atr_val == EMPTY_VALUE)
+         return "Waiting for EMA50/200/RSI indicator data";
+      string trend = (fast_ema > slow_ema) ? "UP" : "DOWN";
+      string need  = (fast_ema > slow_ema)
+                     ? StringFormat("BUY needs RSI<=%.0f->%.0f", m_cfg.tp_rsi_buy_level, m_cfg.tp_rsi_buy_level)
+                     : StringFormat("SELL needs RSI>=%.0f->%.0f", m_cfg.tp_rsi_sell_level, m_cfg.tp_rsi_sell_level);
+      return StringFormat("Trend=%s | EMA50=%.2f EMA200=%.2f | RSI=%.1f (prev %.1f) | ATR=%.2f | %s",
+                          trend, fast_ema, slow_ema, rsi1, (rsi2 == EMPTY_VALUE ? 0.0 : rsi2), atr_val, need);
+   }
 };
 
 #endif // __GOLDBOT_STRAT_TREND_PULLBACK_MQH__
