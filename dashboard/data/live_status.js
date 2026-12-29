@@ -1,0 +1,20 @@
+window.LIVE_MT5_STATUS = {
+  "connected": false,
+  "status_message_ar": "بانتظار تشغيل GoldBot_EA v2.10 على حساب MT5 Demo في الـ VPS ومزامنة البيانات",
+  "updated_at_utc": "-",
+  "broker_server": "-",
+  "account_login": 0,
+  "account_mode": "DEMO",
+  "currency": "USD",
+  "leverage": 0,
+  "balance": 0.0,
+  "equity": 0.0,
+  "margin": 0.0,
+  "free_margin": 0.0,
+  "floating_pnl": 0.0,
+  "algo_trading_enabled": false,
+  "symbol": "XAUUSD",
+  "timeframe": "H1",
+  "strategy": "session_breakout",
+  "open_positions": []
+};

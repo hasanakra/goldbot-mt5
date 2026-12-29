@@ -4,13 +4,14 @@
 //|              Mirrors Python cloud backtest engine & dashboard    |
 //+------------------------------------------------------------------+
 #property copyright "GoldBot Project"
-#property version   "2.00"
-#property description "Modular XAUUSD EA with Session Breakout, Trend Pullback, Mean Reversion + Risk Guards + CSV Logger"
+#property version   "2.10"
+#property description "Modular XAUUSD EA with Session Breakout, Trend Pullback, Mean Reversion + Risk Guards + CSV Logger + Live Status JSON"
 
 #include <Trade\Trade.mqh>
 #include <GoldBot\Config.mqh>
 #include <GoldBot\RiskManager.mqh>
 #include <GoldBot\TradeLogger.mqh>
+#include <GoldBot\LiveStatusExporter.mqh>
 #include <GoldBot\StrategyBase.mqh>
 #include <GoldBot\StrategySessionBreakout.mqh>
 #include <GoldBot\StrategyTrendPullback.mqh>
@@ -63,9 +64,10 @@ input double             InpMR_TpAtrMult         = 2.0;                    // TP
 input double             InpMR_TrailAtrMult      = 0.0;                    // Trailing ATR Multiplier (0=off)
 
 //--- Globals
-CTrade         g_trade;
-CRiskManager   g_risk;
-CTradeLogger   g_logger;
+CTrade              g_trade;
+CRiskManager        g_risk;
+CTradeLogger        g_logger;
+CLiveStatusExporter g_live;
 CStrategyBase *g_strategy = NULL;
 SBotConfig     g_cfg;
 datetime       g_last_bar_time = 0;
@@ -146,6 +148,7 @@ int OnInit()
       return INIT_FAILED;
 
    g_logger.Init();
+   EventSetTimer(60);
 
    switch(g_cfg.strategy_mode)
    {
@@ -160,12 +163,14 @@ int OnInit()
       return INIT_FAILED;
    }
 
+   g_live.Export(g_cfg, g_strategy.Key());
    Print("[GoldBot] Initialized strategy: ", g_strategy.Name(), " on ", g_cfg.symbol, " ", EnumToString(g_cfg.timeframe));
    return INIT_SUCCEEDED;
 }
 
 void OnDeinit(const int reason)
 {
+   EventKillTimer();
    if(g_strategy != NULL)
    {
       g_strategy.Deinit();
@@ -173,6 +178,12 @@ void OnDeinit(const int reason)
       g_strategy = NULL;
    }
    g_risk.Deinit();
+}
+
+void OnTimer()
+{
+   string strat_key = (g_strategy != NULL) ? g_strategy.Key() : "goldbot";
+   g_live.Export(g_cfg, strat_key);
 }
 
 void OnTick()
@@ -261,6 +272,7 @@ void OnTradeTransaction(
    else if(reason_code == DEAL_REASON_SL) reason_str = "SL";
 
    string strat_key = (g_strategy != NULL) ? g_strategy.Key() : "goldbot";
+   g_live.Export(g_cfg, strat_key);
    g_logger.LogClosedTrade(
       deal_ticket,
       strat_key,

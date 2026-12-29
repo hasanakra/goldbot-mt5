@@ -2,6 +2,7 @@
   const CHART_COLORS = ["#f59e0b", "#38bdf8", "#a78bfa", "#10b981"];
   const chartInstances = {};
   let reportData = null;
+  let liveStatus = null;
   let activeStrategyKey = "overview";
 
   function destroyChart(id) {
@@ -33,19 +34,108 @@
     }
   }
 
+  async function loadLiveStatus(forceFresh = false) {
+    if (!forceFresh && window.LIVE_MT5_STATUS) return window.LIVE_MT5_STATUS;
+    const url = forceFresh ? `data/live_status.json?t=${Date.now()}` : "data/live_status.json";
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } catch (err) {
+      if (window.LIVE_MT5_STATUS) return window.LIVE_MT5_STATUS;
+      return { connected: false, status_message_ar: "لم يتم العثور على ملف الحالة الحية بعد.", open_positions: [] };
+    }
+  }
+
+  function renderLiveView(status) {
+    const data = status || { connected: false, open_positions: [] };
+    const pill = document.getElementById("liveStatusPill");
+    const dot = document.getElementById("liveStatusDot");
+    const text = document.getElementById("liveStatusText");
+    const updated = document.getElementById("liveUpdatedAt");
+    const msg = document.getElementById("liveStatusMessage");
+
+    const isConnected = Boolean(data.connected);
+    pill.className = `live-status-pill ${isConnected ? "connected" : "waiting"}`;
+    dot.className = `status-dot ${isConnected ? "connected" : "waiting"}`;
+    text.textContent = isConnected
+      ? (data.algo_trading_enabled ? "متصل وشغال (Algo Trading مفعّل)" : "متصل (Algo Trading متوقف)")
+      : "بانتظار الربط مع MT5";
+    updated.textContent = `آخر تحديث: ${data.updated_at_utc || "-"}`;
+    msg.textContent = isConnected
+      ? `الحساب يعمل على الرمز ${data.symbol || "XAUUSD"} (${data.timeframe || "H1"}) باستراتيجية ${data.strategy || "session_breakout"}.`
+      : (data.status_message_ar || "بانتظار تشغيل GoldBot_EA v2.10 على حساب MT5 Demo في الـ VPS ومزامنة البيانات.");
+
+    const grid = document.getElementById("liveAccountGrid");
+    grid.innerHTML = [
+      { label: "رقم الحساب (Login)", val: data.account_login ? data.account_login : "-", cls: "" },
+      { label: "السيرفر (Server)", val: data.broker_server || "-", cls: "" },
+      { label: "نوع الحساب", val: data.account_mode || "DEMO", cls: "" },
+      { label: "الرصيد (Balance)", val: isConnected ? fmtMoney(data.balance || 0).replace("+", "") : "-", cls: "" },
+      { label: "السيولة (Equity)", val: isConnected ? fmtMoney(data.equity || 0).replace("+", "") : "-", cls: "" },
+      { label: "الربح العائم", val: isConnected ? fmtMoney(data.floating_pnl || 0) : "-", cls: isConnected ? moneyClass(data.floating_pnl || 0) : "" },
+      { label: "الهامش المتاح", val: isConnected ? fmtMoney(data.free_margin || 0).replace("+", "") : "-", cls: "" },
+      { label: "الرافعة المالية", val: data.leverage ? `1:${data.leverage}` : "-", cls: "" },
+    ]
+      .map(
+        (item) =>
+          `<div class="kpi"><div class="label">${item.label}</div><div class="value ${item.cls}" style="font-size:1rem;">${item.val}</div></div>`
+      )
+      .join("");
+
+    const tbody = document.querySelector("#openPositionsTable tbody");
+    const positions = Array.isArray(data.open_positions) ? data.open_positions : [];
+    if (positions.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:18px;">${
+        isConnected ? "لا توجد صفقات مفتوحة حالياً." : "بانتظار مزامنة بيانات MT5 لعرض الصفقات المفتوحة."
+      }</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = positions
+      .map(
+        (p) => `
+        <tr>
+          <td>${p.ticket}</td>
+          <td><strong>${p.symbol}</strong></td>
+          <td><span class="pill ${p.direction === "BUY" ? "buy" : "sell"}">${p.direction}</span></td>
+          <td>${Number(p.lots).toFixed(2)}</td>
+          <td>${p.open_price}</td>
+          <td>${p.current_price}</td>
+          <td>${p.sl}</td>
+          <td>${p.tp}</td>
+          <td class="${moneyClass(p.profit)}">${fmtMoney(p.profit)}</td>
+          <td>${p.open_time}</td>
+          <td>${p.is_bot ? "🤖 " : ""}${p.comment || "-"}</td>
+        </tr>
+      `
+      )
+      .join("");
+  }
+
   function renderActiveView() {
     if (!reportData) return;
     renderMeta(reportData.meta);
     renderTabs(reportData.strategies);
+    const overviewEl = document.getElementById("overviewView");
+    const liveEl = document.getElementById("liveView");
+    const detailEl = document.getElementById("detailView");
     if (activeStrategyKey === "overview") {
-      document.getElementById("overviewView").classList.add("active");
-      document.getElementById("detailView").classList.remove("active");
+      overviewEl.classList.add("active");
+      liveEl.classList.remove("active");
+      detailEl.classList.remove("active");
       renderOverview(reportData);
+    } else if (activeStrategyKey === "live") {
+      overviewEl.classList.remove("active");
+      liveEl.classList.add("active");
+      detailEl.classList.remove("active");
+      renderLiveView(liveStatus);
     } else {
       const strat = reportData.strategies.find((s) => s.key === activeStrategyKey) || reportData.strategies[0];
       activeStrategyKey = strat.key;
-      document.getElementById("overviewView").classList.remove("active");
-      document.getElementById("detailView").classList.add("active");
+      overviewEl.classList.remove("active");
+      liveEl.classList.remove("active");
+      detailEl.classList.add("active");
       renderDetail(strat);
     }
   }
@@ -74,6 +164,7 @@
     const nav = document.getElementById("strategyTabs");
     const btns = [
       { key: "overview", label: "📊 مقارنة شاملة" },
+      { key: "live", label: "📡 الحساب الحي (Live MT5)" },
       ...strategies.map((s) => ({ key: s.key, label: s.name_ar })),
     ];
     nav.innerHTML = btns
@@ -86,17 +177,7 @@
     nav.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         activeStrategyKey = btn.dataset.key;
-        renderTabs(reportData.strategies);
-        if (activeStrategyKey === "overview") {
-          document.getElementById("overviewView").classList.add("active");
-          document.getElementById("detailView").classList.remove("active");
-          renderOverview(reportData);
-        } else {
-          document.getElementById("overviewView").classList.remove("active");
-          document.getElementById("detailView").classList.add("active");
-          const strat = reportData.strategies.find((s) => s.key === activeStrategyKey);
-          renderDetail(strat);
-        }
+        renderActiveView();
       });
     });
   }
@@ -368,7 +449,9 @@
       refreshBtn.disabled = true;
       refreshBtn.textContent = "⏳ جاري التحديث...";
       try {
-        reportData = await loadData(true);
+        const [data, live] = await Promise.all([loadData(true), loadLiveStatus(true)]);
+        reportData = data;
+        liveStatus = live;
         renderActiveView();
       } catch (err) {
         console.error("Refresh failed:", err);
@@ -379,9 +462,10 @@
     });
   }
 
-  loadData(false)
-    .then((data) => {
+  Promise.all([loadData(false), loadLiveStatus(false)])
+    .then(([data, live]) => {
       reportData = data;
+      liveStatus = live;
       renderActiveView();
     })
     .catch((err) => {

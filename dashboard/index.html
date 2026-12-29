@@ -64,6 +64,58 @@
       </div>
     </section>
 
+    <!-- Live MT5 Account & Open Positions View -->
+    <section id="liveView" class="view">
+      <div class="card">
+        <div class="live-header">
+          <div class="live-status-pill" id="liveStatusPill">
+            <span class="status-dot waiting" id="liveStatusDot"></span>
+            <span id="liveStatusText">بانتظار الربط مع MT5</span>
+          </div>
+          <div class="muted" id="liveUpdatedAt" style="margin:0;">آخر تحديث: -</div>
+        </div>
+        <p class="muted" id="liveStatusMessage" style="margin:10px 0 14px;"></p>
+        <div class="kpi-grid" id="liveAccountGrid"></div>
+      </div>
+
+      <div class="card">
+        <h2>الصفقات المفتوحة حالياً (Open Positions)</h2>
+        <div class="table-wrap">
+          <table id="openPositionsTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الرمز</th>
+                <th>الاتجاه</th>
+                <th>اللوت</th>
+                <th>سعر الدخول</th>
+                <th>السعر الحالي</th>
+                <th>SL</th>
+                <th>TP</th>
+                <th>الربح العائم ($)</th>
+                <th>وقت الفتح</th>
+                <th>الملاحظة</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>متابعة الحساب مباشرة من تطبيق MetaTrader 5 على الموبايل</h2>
+        <p class="muted" style="margin-bottom:8px;">
+          لمتابعة الأسعار اللحظية وتنفيذ الصفقات مباشرة من هاتفك:
+        </p>
+        <ul class="mobile-guide-list">
+          <li>حمّل تطبيق <strong>MetaTrader 5</strong> الرسمي على iPhone أو Android.</li>
+          <li>اختر <strong>Login to an existing account</strong> وأدخل اسم السيرفر (مثال: <code>MetaQuotes-Demo</code>).</li>
+          <li>أدخل <strong>Login</strong> و<strong>Investor Password</strong> (كلمة مرور المشاهدة فقط) اللذين ظهرا لك عند إنشاء الحساب داخل <code>http://localhost:3000</code>.</li>
+          <li>من هنا في لوحة التحكم، راقب سجل الصفقات المغلقة والتحاليل المفصلة في تبويب الاستراتيجيات.</li>
+        </ul>
+      </div>
+    </section>
+
     <!-- Single Strategy Deep-Dive View -->
     <section id="detailView" class="view">
       <div class="card strategy-header">
@@ -186,6 +238,7 @@
   </footer>
 
   <script src="data/results.js"></script>
+  <script src="data/live_status.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
