@@ -2,5 +2,6 @@ __pycache__/
 *.pyc
 .env
 vps/linux/.env
+vps/linux/alerts_config.json
 vps/linux/mt5_config/
 .DS_Store

@@ -4,14 +4,18 @@
 from __future__ import annotations
 
 import base64
+import csv
 import glob
 import hmac
 import json
 import mimetypes
 import os
+import secrets
 import subprocess
 import sys
+import threading
 import time
+import urllib.request
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -22,6 +26,11 @@ REPO_ROOT = SCRIPT_DIR.parent.parent
 DASHBOARD_DIR = REPO_ROOT / "dashboard"
 MT5_CONFIG_DIR = SCRIPT_DIR / "mt5_config"
 ENV_FILE = SCRIPT_DIR / ".env"
+ALERTS_CONFIG_FILE = SCRIPT_DIR / "alerts_config.json"
+
+ALERTS_LOCK = threading.Lock()
+RECENT_ALERTS: list[dict] = []
+ALERT_SEQ = 0
 
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
@@ -80,6 +89,178 @@ def run_shell(cmd: list[str], timeout: int = 120) -> Tuple[bool, str]:
         return res.returncode == 0, output[-4000:]
     except Exception as exc:
         return False, str(exc)
+
+
+def load_alerts_config() -> dict:
+    with ALERTS_LOCK:
+        if ALERTS_CONFIG_FILE.exists():
+            try:
+                cfg = json.loads(ALERTS_CONFIG_FILE.read_text(encoding="utf-8"))
+                if cfg.get("topic"):
+                    return {
+                        "enabled": bool(cfg.get("enabled", True)),
+                        "topic": str(cfg["topic"]).strip(),
+                        "server": str(cfg.get("server", "https://ntfy.sh")).rstrip("/"),
+                    }
+            except Exception:
+                pass
+        cfg = {
+            "enabled": True,
+            "topic": f"goldbot-863589-{secrets.token_hex(4)}",
+            "server": "https://ntfy.sh",
+        }
+        ALERTS_CONFIG_FILE.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+        try:
+            os.chmod(ALERTS_CONFIG_FILE, 0o600)
+        except Exception:
+            pass
+        return cfg
+
+
+def save_alerts_config(enabled: bool, topic: str, server: str = "https://ntfy.sh") -> dict:
+    clean_topic = "".join(ch for ch in topic.strip() if ch.isalnum() or ch in ("-", "_"))[:64]
+    if not clean_topic:
+        clean_topic = f"goldbot-863589-{secrets.token_hex(4)}"
+    cfg = {
+        "enabled": bool(enabled),
+        "topic": clean_topic,
+        "server": server.rstrip("/") or "https://ntfy.sh",
+    }
+    with ALERTS_LOCK:
+        ALERTS_CONFIG_FILE.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+        try:
+            os.chmod(ALERTS_CONFIG_FILE, 0o600)
+        except Exception:
+            pass
+    return cfg
+
+
+def record_alert(kind: str, title: str, message: str) -> None:
+    global ALERT_SEQ
+    with ALERTS_LOCK:
+        ALERT_SEQ += 1
+        RECENT_ALERTS.insert(
+            0,
+            {
+                "id": ALERT_SEQ,
+                "kind": kind,
+                "title": title,
+                "message": message,
+                "time": datetime.now(timezone.utc).strftime("%H:%M:%S UTC"),
+            },
+        )
+        del RECENT_ALERTS[20:]
+
+
+def send_ntfy(title_ascii: str, body_utf8: str, priority: str = "default", tags: str = "bell") -> Tuple[bool, str]:
+    cfg = load_alerts_config()
+    if not cfg.get("enabled"):
+        return False, "التنبيهات معطلة حالياً."
+    url = f"{cfg['server']}/{cfg['topic']}"
+    try:
+        req = urllib.request.Request(
+            url,
+            data=body_utf8.encode("utf-8"),
+            method="POST",
+            headers={
+                "Title": title_ascii,
+                "Priority": priority,
+                "Tags": tags,
+            },
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            if 200 <= resp.status < 300:
+                return True, f"تم إرسال الإشعار بنجاح إلى قناة {cfg['topic']}"
+            return False, f"HTTP {resp.status}"
+    except Exception as exc:
+        return False, str(exc)
+
+
+def _trade_alert_watcher() -> None:
+    seen_open: set[str] = set()
+    seen_closed = 0
+    seeded = False
+
+    while True:
+        try:
+            live_file = find_first("**/Common/Files/GoldBot/live_status.json")
+            live_data = {}
+            if live_file and os.path.exists(live_file):
+                live_data = json.loads(Path(live_file).read_text(encoding="utf-8", errors="ignore"))
+
+            positions = live_data.get("open_positions", []) if isinstance(live_data, dict) else []
+            current_tickets = {str(p.get("ticket")): p for p in positions if p.get("ticket") is not None}
+
+            csv_file = find_first("**/Common/Files/GoldBot/trades_log.csv")
+            closed_rows: list[dict] = []
+            if csv_file and os.path.exists(csv_file):
+                with open(csv_file, "r", encoding="utf-8-sig", errors="ignore", newline="") as f:
+                    closed_rows = list(csv.DictReader(f))
+
+            if not seeded:
+                seen_open = set(current_tickets.keys())
+                seen_closed = len(closed_rows)
+                seeded = True
+                time.sleep(5)
+                continue
+
+            # Detect newly opened positions
+            for tkt, pos in current_tickets.items():
+                if tkt not in seen_open:
+                    seen_open.add(tkt)
+                    direction = pos.get("direction", "?")
+                    sym = pos.get("symbol", "XAUUSD")
+                    lots = pos.get("lots", 0)
+                    entry = pos.get("open_price", 0)
+                    sl = pos.get("sl", 0)
+                    tp = pos.get("tp", 0)
+                    strat = live_data.get("strategy", "")
+                    body = (
+                        f"🟢 فتح صفقة جديدة #{tkt}\n"
+                        f"الرمز: {sym} | الاتجاه: {direction} | اللوت: {lots}\n"
+                        f"الدخول: {entry} | SL: {sl} | TP: {tp}\n"
+                        f"الاستراتيجية: {strat}"
+                    )
+                    record_alert("open", f"فتح صفقة {direction} {sym}", body)
+                    send_ntfy(f"GoldBot: Open {direction} {sym}", body, priority="high", tags="chart_with_upwards_trend")
+
+            # Clean closed tickets from seen_open
+            seen_open = {t for t in seen_open if t in current_tickets}
+
+            # Detect newly closed trades
+            if len(closed_rows) > seen_closed:
+                new_rows = closed_rows[seen_closed:]
+                seen_closed = len(closed_rows)
+                bal = live_data.get("balance", "-")
+                for row in new_rows:
+                    reason = str(row.get("exit_reason", "Closed")).strip()
+                    pnl_str = str(row.get("pnl", "0")).strip()
+                    try:
+                        pnl_val = float(pnl_str)
+                    except Exception:
+                        pnl_val = 0.0
+                    sym = row.get("symbol", "XAUUSD")
+                    direction = row.get("direction", "?")
+                    if reason == "TP" or pnl_val > 0:
+                        icon = "🎯"
+                        lbl = "ربح (هدف TP)" if reason == "TP" else f"ربح ({reason})"
+                        ascii_title = f"GoldBot: PROFIT {sym} {pnl_val:+.2f}$"
+                        tag = "trophy"
+                    else:
+                        icon = "🛑"
+                        lbl = "خسارة (وقف SL)" if reason == "SL" else f"خسارة ({reason})"
+                        ascii_title = f"GoldBot: LOSS {sym} {pnl_val:+.2f}$"
+                        tag = "warning"
+                    body = (
+                        f"{icon} إغلاق صفقة — {lbl}\n"
+                        f"الرمز: {sym} | الاتجاه: {direction}\n"
+                        f"النتيجة: {pnl_val:+.2f}$ | الرصيد الحالي: {bal}$"
+                    )
+                    record_alert("win" if pnl_val > 0 else "loss", f"{icon} {lbl}", body)
+                    send_ntfy(ascii_title, body, priority="high", tags=tag)
+        except Exception:
+            pass
+        time.sleep(5)
 
 
 def _relaunch_mt5_with_ini(ini_filename: str) -> Tuple[bool, str]:
@@ -165,6 +346,21 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
             )
             return
 
+        if path == "/api/alerts":
+            cfg = load_alerts_config()
+            with ALERTS_LOCK:
+                alerts_copy = list(RECENT_ALERTS)
+            self._send_json(
+                200,
+                {
+                    "enabled": cfg["enabled"],
+                    "topic": cfg["topic"],
+                    "server": cfg["server"],
+                    "recent_alerts": alerts_copy,
+                },
+            )
+            return
+
         if path == "/data/live_status.json":
             live_file = find_first("**/Common/Files/GoldBot/live_status.json")
             if live_file and os.path.exists(live_file):
@@ -226,6 +422,32 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
         if path == "/api/restart-mt5":
             ok, output = run_shell(["docker", "restart", "goldbot-mt5"], timeout=60)
             self._send_json(200 if ok else 500, {"ok": ok, "output": output})
+            return
+
+        if path == "/api/alerts":
+            try:
+                content_len = int(self.headers.get("Content-Length", "0"))
+                payload = json.loads(self.rfile.read(min(content_len, 2048)).decode("utf-8"))
+            except Exception:
+                self._send_json(400, {"ok": False, "error": "Invalid JSON"})
+                return
+            cfg = save_alerts_config(
+                enabled=bool(payload.get("enabled", True)),
+                topic=str(payload.get("topic", "")),
+            )
+            self._send_json(200, {"ok": True, "config": cfg, "output": f"تم حفظ إعدادات التنبيهات. القناة: {cfg['topic']}"})
+            return
+
+        if path == "/api/alerts/test":
+            cfg = load_alerts_config()
+            msg = (
+                "🔔 تنبيه تجريبي من GoldBot MT5!\n"
+                "نظام إشعارات الموبايل (iPhone & Android) يعمل بنجاح.\n"
+                "سيصلك إشعار فوري عند فتح وإغلاق كل صفقة."
+            )
+            record_alert("info", "تنبيه تجريبي", msg)
+            ok, info = send_ntfy("GoldBot MT5: Test Alert", msg, priority="high", tags="white_check_mark")
+            self._send_json(200 if ok else 500, {"ok": ok, "topic": cfg["topic"], "output": info})
             return
 
         if path == "/api/change-timeframe":
@@ -406,6 +628,9 @@ def main() -> None:
     if not pw:
         print(f"[ERROR] No password found in {ENV_FILE} (VNC_PASSWORD). Run setup_linux_vps.sh first.", file=sys.stderr)
         sys.exit(1)
+    load_alerts_config()
+    watcher = threading.Thread(target=_trade_alert_watcher, daemon=True)
+    watcher.start()
     print(f"GoldBot Private Control Panel listening on http://{host}:{port} (user: {user})")
     server = ThreadingHTTPServer((host, port), ControlPanelHandler)
     server.serve_forever()

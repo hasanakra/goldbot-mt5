@@ -5,6 +5,7 @@
   let liveStatus = null;
   let vpsPanelAvailable = false;
   let livePollTimer = null;
+  let lastAlertId = 0;
   let activeStrategyKey = "overview";
 
   function destroyChart(id) {
@@ -464,6 +465,58 @@
     });
   }
 
+  function playAlertBeep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = 880;
+      gain.gain.value = 0.08;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      setTimeout(() => { osc.stop(); ctx.close(); }, 180);
+    } catch (_) {}
+  }
+
+  function renderRecentAlerts(alerts) {
+    const listEl = document.getElementById("recentAlertsList");
+    if (!listEl) return;
+    if (!Array.isArray(alerts) || alerts.length === 0) {
+      listEl.innerHTML = `<div class="muted" style="font-size:0.8rem;">لا توجد تنبيهات بعد — سيظهر هنا كل فتح أو إغلاق صفقة.</div>`;
+      return;
+    }
+    const maxId = Math.max(...alerts.map((a) => a.id || 0));
+    if (lastAlertId > 0 && maxId > lastAlertId) {
+      playAlertBeep();
+    }
+    lastAlertId = maxId;
+    listEl.innerHTML = alerts
+      .slice(0, 5)
+      .map(
+        (a) =>
+          `<div style="background:var(--panel-alt);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:0.82rem;">` +
+          `<div style="display:flex;justify-content:space-between;gap:8px;"><strong>${a.title}</strong><span class="muted" style="margin:0;font-size:0.75rem;">${a.time}</span></div>` +
+          `<div class="muted" style="margin:2px 0 0;font-size:0.78rem;white-space:pre-line;">${a.message}</div>` +
+          `</div>`
+      )
+      .join("");
+  }
+
+  async function refreshAlerts() {
+    try {
+      const r = await fetch("/api/alerts", { cache: "no-store" });
+      if (!r.ok) return;
+      const j = await r.json();
+      const topicEl = document.getElementById("alertTopic");
+      const enabledEl = document.getElementById("alertEnabled");
+      if (topicEl && !topicEl.matches(":focus")) topicEl.value = j.topic || "";
+      if (enabledEl) enabledEl.checked = Boolean(j.enabled);
+      renderRecentAlerts(j.recent_alerts || []);
+    } catch (_) {}
+  }
+
   async function detectVpsPanel() {
     if (window.location.protocol === "file:" || window.location.hostname.endsWith("github.io")) {
       return;
@@ -594,11 +647,51 @@
         });
       }
 
+      await refreshAlerts();
+
+      const btnSaveAlerts = document.getElementById("btnSaveAlerts");
+      const btnTestAlert = document.getElementById("btnTestAlert");
+      if (btnSaveAlerts && !btnSaveAlerts.dataset.bound) {
+        btnSaveAlerts.dataset.bound = "1";
+        btnSaveAlerts.addEventListener("click", async () => {
+          const topic = (document.getElementById("alertTopic")?.value || "").trim();
+          const enabled = Boolean(document.getElementById("alertEnabled")?.checked);
+          if (out) { out.style.display = "block"; out.textContent = "⏳ جاري حفظ إعدادات التنبيهات..."; }
+          try {
+            const r = await fetch("/api/alerts", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ topic, enabled }),
+            });
+            const j = await r.json();
+            if (out) out.textContent = (j.ok ? "✅ " : "❌ ") + (j.output || j.error || "");
+            await refreshAlerts();
+          } catch (err) {
+            if (out) out.textContent = `❌ خطأ: ${err.message}`;
+          }
+        });
+      }
+      if (btnTestAlert && !btnTestAlert.dataset.bound) {
+        btnTestAlert.dataset.bound = "1";
+        btnTestAlert.addEventListener("click", async () => {
+          if (out) { out.style.display = "block"; out.textContent = "⏳ جاري إرسال تنبيه تجريبي..."; }
+          try {
+            const r = await fetch("/api/alerts/test", { method: "POST" });
+            const j = await r.json();
+            if (out) out.textContent = (j.ok ? "✅ " : "❌ ") + (j.output || j.error || "");
+            await refreshAlerts();
+          } catch (err) {
+            if (out) out.textContent = `❌ خطأ: ${err.message}`;
+          }
+        });
+      }
+
       if (!livePollTimer) {
         livePollTimer = setInterval(async () => {
           if (vpsPanelAvailable && activeStrategyKey === "live") {
             liveStatus = await loadLiveStatus(true);
             renderLiveView(liveStatus);
+            await refreshAlerts();
           }
         }, 10000);
       }

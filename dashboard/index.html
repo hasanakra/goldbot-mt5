@@ -146,6 +146,23 @@
           <button id="btnConnectAccount" class="refresh-btn submit-btn" type="submit">🚀 ربط الحساب وتشغيل البوت</button>
         </form>
 
+        <div class="account-form" id="alertsSection">
+          <h3>🔔 تنبيهات الموبايل الفورية (iPhone & Android — مجاني مدى الحياة عبر ntfy)</h3>
+          <p class="muted" style="margin:0 0 10px;font-size:0.82rem;">
+            حمّل تطبيق <strong>ntfy</strong> المجاني ← اضغط <strong>+</strong> ← اشترك باسم القناة الخاصة أدناه ليصلك إشعار فوري عند فتح وإغلاق كل صفقة (هدف 🎯 / وقف خسارة 🛑).
+          </p>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+            <label style="flex-direction:row;align-items:center;gap:6px;color:var(--text);">
+              <input id="alertEnabled" type="checkbox" checked style="min-height:auto;width:18px;height:18px;" />
+              <span>تفعيل الإشعارات</span>
+            </label>
+            <input id="alertTopic" type="text" placeholder="goldbot-..." style="flex:1;min-width:190px;direction:ltr;text-align:left;" />
+            <button id="btnSaveAlerts" class="refresh-btn" type="button">💾 حفظ</button>
+            <button id="btnTestAlert" class="refresh-btn" type="button">🔔 إرسال تنبيه تجريبي</button>
+          </div>
+          <div id="recentAlertsList" style="margin-top:10px;display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+
         <pre id="vpsActionOutput" class="vps-output" style="display:none;"></pre>
       </div>
 
