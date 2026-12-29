@@ -600,13 +600,59 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
                 pass
             os.chmod(ini_path, 0o600)
 
+            # Instant 5-second hot-switch when GoldBot_EA v2.30+ is already running
+            live_file = find_first("**/Common/Files/GoldBot/live_status.json")
+            hot_switched = False
+            if live_file and os.path.exists(live_file):
+                try:
+                    age_sec = time.time() - os.path.getmtime(live_file)
+                    ld = json.loads(Path(live_file).read_text(encoding="utf-8", errors="ignore"))
+                    ea_ver = str(ld.get("ea_version", ""))
+                    ver_parts = tuple(int(x) for x in ea_ver.split(".") if x.isdigit())
+                    if age_sec <= 90 and len(ver_parts) >= 2 and ver_parts >= (2, 30):
+                        goldbot_dir = Path(live_file).parent
+                        override_path = goldbot_dir / "runtime_override.txt"
+                        override_path.write_text(
+                            f"strategy_mode={strategy_mode}\nrisk_pct={risk_pct:.2f}\n",
+                            encoding="utf-8",
+                        )
+                        cmd_path = goldbot_dir / "live_command.txt"
+                        cmd_path.write_text(
+                            f"symbol={symbol}\ntimeframe={timeframe}\nstrategy_mode={strategy_mode}\nrisk_pct={risk_pct:.2f}\n",
+                            encoding="utf-8",
+                        )
+                        for p in (override_path, cmd_path):
+                            try:
+                                os.chown(p, 911, 911)
+                            except Exception:
+                                pass
+                            try:
+                                os.chmod(p, 0o666)
+                            except Exception:
+                                pass
+                        hot_switched = True
+                except Exception:
+                    hot_switched = False
+
+            if hot_switched:
+                self._send_json(
+                    200,
+                    {
+                        "ok": True,
+                        "instant": True,
+                        "output": f"⚡ تم التبديل الفوري إلى {symbol} {timeframe} — استراتيجية {strat_names[strategy_mode]} (مخاطرة {risk_pct:.1f}%). يُطبّق خلال 5 ثواني بدون إعادة تشغيل MT5!",
+                    },
+                )
+                return
+
             ok, out = _relaunch_mt5_with_ini("goldbot_attach.ini")
             if ok:
                 self._send_json(
                     200,
                     {
                         "ok": True,
-                        "output": f"تم التحويل إلى {symbol} {timeframe} — استراتيجية {strat_names[strategy_mode]} (مخاطرة {risk_pct:.1f}%). انتظر 20 ثانية لتحديث الحالة الحية.",
+                        "instant": False,
+                        "output": f"تم التحويل إلى {symbol} {timeframe} — استراتيجية {strat_names[strategy_mode]} (مخاطرة {risk_pct:.1f}%). انتظر إقلاع MT5 لتحديث الحالة الحية.",
                     },
                 )
             else:

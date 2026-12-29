@@ -617,6 +617,7 @@
 
       const quickTfSel = document.getElementById("quickTimeframe");
       const quickStratSel = document.getElementById("quickStrategy");
+      const quickRiskSel = document.getElementById("quickRisk");
       const quickSymInput = document.getElementById("quickSymbol");
       if (quickTfSel && liveStatus && liveStatus.timeframe) {
         const cleanTf = String(liveStatus.timeframe).replace("PERIOD_", "").toUpperCase();
@@ -636,24 +637,27 @@
         changeTfBtn.addEventListener("click", async () => {
           const timeframe = quickTfSel ? quickTfSel.value : "H1";
           const strategy_mode = quickStratSel ? Number(quickStratSel.value) : 0;
+          const risk_pct = quickRiskSel ? Number(quickRiskSel.value) : 0.5;
           const symbol = quickSymInput ? (quickSymInput.value.trim().toUpperCase() || "XAUUSD") : "XAUUSD";
           changeTfBtn.disabled = true;
           if (out) {
             out.style.display = "block";
-            out.textContent = `⏳ جاري التحويل إلى ${timeframe} (${symbol})...`;
+            out.textContent = `⚡ جاري التطبيق الفوري: ${timeframe} (${symbol})...`;
           }
           try {
             const r = await fetch("/api/change-timeframe", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ timeframe, symbol, strategy_mode }),
+              body: JSON.stringify({ timeframe, symbol, strategy_mode, risk_pct }),
             });
             const j = await r.json();
             if (out) out.textContent = (j.ok ? "✅ " : "❌ ") + (j.output || j.error || "");
-            setTimeout(async () => {
+            const refreshNow = async () => {
               liveStatus = await loadLiveStatus(true);
               renderLiveView(liveStatus);
-            }, 20000);
+            };
+            setTimeout(refreshNow, j.instant ? 6000 : 20000);
+            if (j.instant) setTimeout(refreshNow, 12000);
           } catch (err) {
             if (out) out.textContent = `❌ تعذر تغيير الفريم: ${err.message}`;
           } finally {

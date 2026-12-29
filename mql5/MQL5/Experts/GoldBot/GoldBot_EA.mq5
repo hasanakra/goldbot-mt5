@@ -4,8 +4,8 @@
 //|              Mirrors Python cloud backtest engine & dashboard    |
 //+------------------------------------------------------------------+
 #property copyright "GoldBot Project"
-#property version   "2.22"
-#property description "Modular XAUUSD EA with Session Breakout, Trend Pullback, Mean Reversion + Risk Guards + OnTimer Fallback + Live Diagnostics"
+#property version   "2.30"
+#property description "Modular XAUUSD EA with Instant 5s Hot-Switch, Session Breakout, Trend Pullback, Mean Reversion + Risk Guards + Live Diagnostics"
 
 #include <Trade\Trade.mqh>
 #include <GoldBot\Config.mqh>
@@ -84,6 +84,21 @@ int            g_entry_hour_utc    = 0;
 string         g_entry_session     = "";
 double         g_entry_atr_ratio   = 1.0;
 
+ENUM_TIMEFRAMES ParseTimeframeStr(string tf_str)
+{
+   StringToUpper(tf_str);
+   StringTrimLeft(tf_str);
+   StringTrimRight(tf_str);
+   if(tf_str == "M1")  return PERIOD_M1;
+   if(tf_str == "M5")  return PERIOD_M5;
+   if(tf_str == "M15") return PERIOD_M15;
+   if(tf_str == "M30") return PERIOD_M30;
+   if(tf_str == "H1")  return PERIOD_H1;
+   if(tf_str == "H4")  return PERIOD_H4;
+   if(tf_str == "D1")  return PERIOD_D1;
+   return Period();
+}
+
 void ConfigureFillingMode()
 {
    long filling = SymbolInfoInteger(g_cfg.symbol, SYMBOL_FILLING_MODE);
@@ -111,6 +126,133 @@ void RefreshAndExportLive(string status_override = "")
    string strat_key = (g_strategy != NULL) ? g_strategy.Key() : "goldbot";
    g_live.Export(g_cfg, strat_key, g_diag);
    g_last_export_time = TimeGMT();
+}
+
+bool InitActiveStrategy()
+{
+   if(g_strategy != NULL)
+   {
+      g_strategy.Deinit();
+      delete g_strategy;
+      g_strategy = NULL;
+   }
+
+   switch(g_cfg.strategy_mode)
+   {
+      case STRAT_SESSION_BREAKOUT:
+         g_strategy          = new CStrategySessionBreakout();
+         g_active_trail_mult = g_cfg.sb_trailing_atr_mult;
+         break;
+      case STRAT_TREND_PULLBACK:
+         g_strategy          = new CStrategyTrendPullback();
+         g_active_trail_mult = g_cfg.tp_trailing_atr_mult;
+         break;
+      case STRAT_MEAN_REVERSION:
+         g_strategy          = new CStrategyMeanReversion();
+         g_active_trail_mult = g_cfg.mr_trailing_atr_mult;
+         break;
+   }
+
+   if(g_strategy == NULL || !g_strategy.Init(g_cfg))
+   {
+      Print("[GoldBot] Strategy initialization failed");
+      return false;
+   }
+   return true;
+}
+
+void SaveRuntimeOverride()
+{
+   int handle = FileOpen("GoldBot\\runtime_override.txt", FILE_WRITE | FILE_TXT | FILE_COMMON | FILE_ANSI);
+   if(handle == INVALID_HANDLE) return;
+   FileWriteString(handle, StringFormat("strategy_mode=%d\nrisk_pct=%.2f\n", (int)g_cfg.strategy_mode, g_cfg.risk_per_trade_pct));
+   FileClose(handle);
+}
+
+void LoadRuntimeOverride()
+{
+   if(!FileIsExist("GoldBot\\runtime_override.txt", FILE_COMMON)) return;
+   int handle = FileOpen("GoldBot\\runtime_override.txt", FILE_READ | FILE_TXT | FILE_COMMON | FILE_ANSI);
+   if(handle == INVALID_HANDLE) return;
+   while(!FileIsEnding(handle))
+   {
+      string line = FileReadString(handle);
+      int eq = StringFind(line, "=");
+      if(eq <= 0) continue;
+      string k = StringSubstr(line, 0, eq);
+      string v = StringSubstr(line, eq + 1);
+      StringTrimLeft(k); StringTrimRight(k);
+      StringTrimLeft(v); StringTrimRight(v);
+      if(k == "strategy_mode")
+      {
+         int sm = (int)StringToInteger(v);
+         if(sm >= 0 && sm <= 2)
+            g_cfg.strategy_mode = (ENUM_STRATEGY_MODE)sm;
+      }
+      else if(k == "risk_pct")
+      {
+         double rp = StringToDouble(v);
+         if(rp >= 0.1 && rp <= 5.0)
+            g_cfg.risk_per_trade_pct = rp;
+      }
+   }
+   FileClose(handle);
+}
+
+bool CheckLiveCommand()
+{
+   string cmd_path = "GoldBot\\live_command.txt";
+   if(!FileIsExist(cmd_path, FILE_COMMON)) return false;
+
+   int handle = FileOpen(cmd_path, FILE_READ | FILE_TXT | FILE_COMMON | FILE_ANSI);
+   if(handle == INVALID_HANDLE) return false;
+
+   string target_sym = g_cfg.symbol;
+   ENUM_TIMEFRAMES target_tf = g_cfg.timeframe;
+   int target_sm = (int)g_cfg.strategy_mode;
+   double target_risk = g_cfg.risk_per_trade_pct;
+
+   while(!FileIsEnding(handle))
+   {
+      string line = FileReadString(handle);
+      int eq = StringFind(line, "=");
+      if(eq <= 0) continue;
+      string k = StringSubstr(line, 0, eq);
+      string v = StringSubstr(line, eq + 1);
+      StringTrimLeft(k); StringTrimRight(k);
+      StringTrimLeft(v); StringTrimRight(v);
+      if(k == "symbol" && v != "")         target_sym  = v;
+      else if(k == "timeframe" && v != "") target_tf   = ParseTimeframeStr(v);
+      else if(k == "strategy_mode")        target_sm   = (int)StringToInteger(v);
+      else if(k == "risk_pct")             target_risk = StringToDouble(v);
+   }
+   FileClose(handle);
+   FileDelete(cmd_path, FILE_COMMON);
+
+   if(target_sm >= 0 && target_sm <= 2)
+      g_cfg.strategy_mode = (ENUM_STRATEGY_MODE)target_sm;
+   if(target_risk >= 0.1 && target_risk <= 5.0)
+      g_cfg.risk_per_trade_pct = target_risk;
+   SaveRuntimeOverride();
+
+   if(target_sym != g_cfg.symbol || target_tf != g_cfg.timeframe)
+   {
+      SymbolSelect(target_sym, true);
+      Print("[GoldBot] Instant hot-switch chart to ", target_sym, " ", EnumToString(target_tf),
+            " (strategy_mode=", (int)g_cfg.strategy_mode, " risk=", DoubleToString(g_cfg.risk_per_trade_pct, 2), "%)");
+      ChartSetSymbolPeriod(0, target_sym, target_tf);
+      return true;
+   }
+
+   g_risk.Deinit();
+   g_risk.Init(g_cfg);
+   InitActiveStrategy();
+   g_last_bar_time = 0;
+   Print("[GoldBot] Instant hot-switch applied in-place: ", g_strategy.Name(),
+         " on ", g_cfg.symbol, " ", EnumToString(g_cfg.timeframe),
+         " (risk=", DoubleToString(g_cfg.risk_per_trade_pct, 2), "%)");
+   RefreshAndExportLive("Hot-switched to " + g_strategy.Name());
+   return true;
 }
 
 bool HasOpenPosition()
@@ -289,6 +431,9 @@ int OnInit()
    g_cfg.mr_tp_atr_mult           = InpMR_TpAtrMult;
    g_cfg.mr_trailing_atr_mult     = InpMR_TrailAtrMult;
 
+   LoadRuntimeOverride();
+   g_last_bar_time = 0;
+
    SymbolSelect(g_cfg.symbol, true);
    g_trade.SetExpertMagicNumber(g_cfg.magic_number);
    g_trade.SetDeviationInPoints(g_cfg.slippage_points);
@@ -300,31 +445,13 @@ int OnInit()
    g_logger.Init();
    EventSetTimer(5);
 
-   switch(g_cfg.strategy_mode)
-   {
-      case STRAT_SESSION_BREAKOUT:
-         g_strategy          = new CStrategySessionBreakout();
-         g_active_trail_mult = g_cfg.sb_trailing_atr_mult;
-         break;
-      case STRAT_TREND_PULLBACK:
-         g_strategy          = new CStrategyTrendPullback();
-         g_active_trail_mult = g_cfg.tp_trailing_atr_mult;
-         break;
-      case STRAT_MEAN_REVERSION:
-         g_strategy          = new CStrategyMeanReversion();
-         g_active_trail_mult = g_cfg.mr_trailing_atr_mult;
-         break;
-   }
-
-   if(g_strategy == NULL || !g_strategy.Init(g_cfg))
-   {
-      Print("[GoldBot] Strategy initialization failed");
+   if(!InitActiveStrategy())
       return INIT_FAILED;
-   }
 
    RefreshAndExportLive("Waiting for next bar / signal");
-   Print("[GoldBot] v2.22 Initialized strategy: ", g_strategy.Name(),
+   Print("[GoldBot] v2.30 Initialized strategy: ", g_strategy.Name(),
          " on ", g_cfg.symbol, " ", EnumToString(g_cfg.timeframe),
+         " | Risk=", DoubleToString(g_cfg.risk_per_trade_pct, 2), "%",
          " | Digits=", g_diag.digits, " Spread=", g_diag.spread_points,
          "/", g_diag.max_spread_points, " Bars=", g_diag.bars_count);
    return INIT_SUCCEEDED;
@@ -344,6 +471,8 @@ void OnDeinit(const int reason)
 
 void OnTimer()
 {
+   if(CheckLiveCommand())
+      return;
    ProcessMarketCheck();
    if(TimeGMT() - g_last_export_time >= 10)
       RefreshAndExportLive();
