@@ -1,0 +1,283 @@
+//+------------------------------------------------------------------+
+//|                                                   GoldBot_EA.mq5 |
+//|              Modular XAUUSD Expert Advisor (3 Strategies)        |
+//|              Mirrors Python cloud backtest engine & dashboard    |
+//+------------------------------------------------------------------+
+#property copyright "GoldBot Project"
+#property version   "1.00"
+#property description "Modular XAUUSD EA with Session Breakout, Trend Pullback, Mean Reversion + Risk Guards + CSV Logger"
+
+#include <Trade\Trade.mqh>
+#include <GoldBot\Config.mqh>
+#include <GoldBot\RiskManager.mqh>
+#include <GoldBot\TradeLogger.mqh>
+#include <GoldBot\StrategyBase.mqh>
+#include <GoldBot\StrategySessionBreakout.mqh>
+#include <GoldBot\StrategyTrendPullback.mqh>
+#include <GoldBot\StrategyMeanReversion.mqh>
+
+//--- Core Inputs
+input ENUM_STRATEGY_MODE InpStrategyMode         = STRAT_SESSION_BREAKOUT; // Active Strategy
+input long               InpMagicNumber          = 20261229;               // Magic Number
+input int                InpBrokerUtcOffsetHours = 2;                      // Broker Server Time - UTC (hours)
+
+//--- Risk Management Inputs
+input double             InpRiskPerTradePct      = 1.0;                    // Risk per trade (%)
+input double             InpDailyLossLimitPct    = 3.0;                    // Daily loss limit (%)
+input double             InpMaxDrawdownPct       = 10.0;                   // Max drawdown guard (%)
+input int                InpMaxSpreadPoints      = 40;                     // Max spread (points)
+input int                InpSlippagePoints       = 5;                      // Max deviation/slippage (points)
+input bool               InpBlockExtremeVol      = false;                  // Block NewsSpike (ATR ratio >= threshold)
+input double             InpExtremeAtrRatio      = 2.2;                    // Extreme ATR ratio threshold
+
+//--- Session Breakout Parameters
+input int                InpSB_AsianStartHour    = 0;                      // Asian Start Hour (UTC)
+input int                InpSB_AsianEndHour      = 6;                      // Asian End Hour (UTC)
+input int                InpSB_TradeStartHour    = 7;                      // Trade Start Hour (UTC)
+input int                InpSB_TradeEndHour      = 16;                     // Trade End Hour (UTC)
+input int                InpSB_EmaPeriod         = 200;                    // Trend EMA Period
+input double             InpSB_SlAtrMult         = 1.5;                    // SL ATR Multiplier
+input double             InpSB_TpAtrMult         = 2.5;                    // TP ATR Multiplier
+input double             InpSB_TrailAtrMult      = 1.8;                    // Trailing ATR Multiplier
+
+//--- Trend Pullback Parameters
+input int                InpTP_FastEma           = 50;                     // Fast EMA Period
+input int                InpTP_SlowEma           = 200;                    // Slow EMA Period
+input int                InpTP_RsiPeriod         = 14;                     // RSI Period
+input double             InpTP_RsiBuyLevel       = 42.0;                   // RSI Buy Cross Level
+input double             InpTP_RsiSellLevel      = 58.0;                   // RSI Sell Cross Level
+input double             InpTP_SlAtrMult         = 1.5;                    // SL ATR Multiplier
+input double             InpTP_TpAtrMult         = 2.5;                    // TP ATR Multiplier
+input double             InpTP_TrailAtrMult      = 1.5;                    // Trailing ATR Multiplier
+
+//--- Mean Reversion Parameters
+input int                InpMR_BbPeriod          = 20;                     // Bollinger Period
+input double             InpMR_BbDeviation       = 2.0;                    // Bollinger Deviation
+input int                InpMR_RsiPeriod         = 14;                     // RSI Period
+input double             InpMR_RsiOversold       = 30.0;                   // RSI Oversold Level
+input double             InpMR_RsiOverbought     = 70.0;                   // RSI Overbought Level
+input int                InpMR_AdxPeriod         = 14;                     // ADX Period
+input double             InpMR_AdxMax            = 28.0;                   // Max ADX (Ranging Filter)
+input double             InpMR_SlAtrMult         = 1.5;                    // SL ATR Multiplier
+input double             InpMR_TpAtrMult         = 2.0;                    // TP ATR Multiplier
+input double             InpMR_TrailAtrMult      = 0.0;                    // Trailing ATR Multiplier (0=off)
+
+//--- Globals
+CTrade         g_trade;
+CRiskManager   g_risk;
+CTradeLogger   g_logger;
+CStrategyBase *g_strategy = NULL;
+SBotConfig     g_cfg;
+datetime       g_last_bar_time = 0;
+
+// Active position telemetry for CSV logging
+double         g_active_trail_mult = 0.0;
+datetime       g_entry_time        = 0;
+double         g_entry_sl          = 0.0;
+double         g_entry_tp          = 0.0;
+int            g_entry_hour_utc    = 0;
+string         g_entry_session     = "";
+double         g_entry_atr_ratio   = 1.0;
+
+bool HasOpenPosition()
+{
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      ulong ticket = PositionGetTicket(i);
+      if(ticket == 0) continue;
+      if(PositionGetString(POSITION_SYMBOL) == g_cfg.symbol &&
+         PositionGetInteger(POSITION_MAGIC) == g_cfg.magic_number)
+         return true;
+   }
+   return false;
+}
+
+int OnInit()
+{
+   g_cfg.symbol                   = _Symbol;
+   g_cfg.timeframe                = Period();
+   g_cfg.strategy_mode            = InpStrategyMode;
+   g_cfg.magic_number             = InpMagicNumber;
+   g_cfg.broker_utc_offset_hours  = InpBrokerUtcOffsetHours;
+   g_cfg.risk_per_trade_pct       = InpRiskPerTradePct;
+   g_cfg.daily_loss_limit_pct     = InpDailyLossLimitPct;
+   g_cfg.max_drawdown_pct         = InpMaxDrawdownPct;
+   g_cfg.max_spread_points        = InpMaxSpreadPoints;
+   g_cfg.slippage_points          = InpSlippagePoints;
+   g_cfg.block_extreme_volatility = InpBlockExtremeVol;
+   g_cfg.extreme_atr_ratio        = InpExtremeAtrRatio;
+
+   g_cfg.sb_asian_start_hour      = InpSB_AsianStartHour;
+   g_cfg.sb_asian_end_hour        = InpSB_AsianEndHour;
+   g_cfg.sb_trade_start_hour      = InpSB_TradeStartHour;
+   g_cfg.sb_trade_end_hour        = InpSB_TradeEndHour;
+   g_cfg.sb_ema_period            = InpSB_EmaPeriod;
+   g_cfg.sb_sl_atr_mult           = InpSB_SlAtrMult;
+   g_cfg.sb_tp_atr_mult           = InpSB_TpAtrMult;
+   g_cfg.sb_trailing_atr_mult     = InpSB_TrailAtrMult;
+   g_cfg.sb_min_range_atr_mult    = 0.8;
+   g_cfg.sb_max_range_atr_mult    = 6.0;
+   g_cfg.sb_buffer_atr_mult       = 0.1;
+
+   g_cfg.tp_fast_ema              = InpTP_FastEma;
+   g_cfg.tp_slow_ema              = InpTP_SlowEma;
+   g_cfg.tp_rsi_period            = InpTP_RsiPeriod;
+   g_cfg.tp_rsi_buy_level         = InpTP_RsiBuyLevel;
+   g_cfg.tp_rsi_sell_level        = InpTP_RsiSellLevel;
+   g_cfg.tp_sl_atr_mult           = InpTP_SlAtrMult;
+   g_cfg.tp_tp_atr_mult           = InpTP_TpAtrMult;
+   g_cfg.tp_trailing_atr_mult     = InpTP_TrailAtrMult;
+
+   g_cfg.mr_bb_period             = InpMR_BbPeriod;
+   g_cfg.mr_bb_deviation          = InpMR_BbDeviation;
+   g_cfg.mr_rsi_period            = InpMR_RsiPeriod;
+   g_cfg.mr_rsi_oversold          = InpMR_RsiOversold;
+   g_cfg.mr_rsi_overbought        = InpMR_RsiOverbought;
+   g_cfg.mr_adx_period            = InpMR_AdxPeriod;
+   g_cfg.mr_adx_max               = InpMR_AdxMax;
+   g_cfg.mr_sl_atr_mult           = InpMR_SlAtrMult;
+   g_cfg.mr_tp_atr_mult           = InpMR_TpAtrMult;
+   g_cfg.mr_trailing_atr_mult     = InpMR_TrailAtrMult;
+
+   g_trade.SetExpertMagicNumber(g_cfg.magic_number);
+   g_trade.SetDeviationInPoints(g_cfg.slippage_points);
+
+   if(!g_risk.Init(g_cfg))
+      return INIT_FAILED;
+
+   g_logger.Init();
+
+   switch(g_cfg.strategy_mode)
+   {
+      case STRAT_SESSION_BREAKOUT: g_strategy = new CStrategySessionBreakout(); break;
+      case STRAT_TREND_PULLBACK:   g_strategy = new CStrategyTrendPullback();   break;
+      case STRAT_MEAN_REVERSION:   g_strategy = new CStrategyMeanReversion();   break;
+   }
+
+   if(g_strategy == NULL || !g_strategy.Init(g_cfg))
+   {
+      Print("[GoldBot] Strategy initialization failed");
+      return INIT_FAILED;
+   }
+
+   Print("[GoldBot] Initialized strategy: ", g_strategy.Name(), " on ", g_cfg.symbol, " ", EnumToString(g_cfg.timeframe));
+   return INIT_SUCCEEDED;
+}
+
+void OnDeinit(const int reason)
+{
+   if(g_strategy != NULL)
+   {
+      g_strategy.Deinit();
+      delete g_strategy;
+      g_strategy = NULL;
+   }
+   g_risk.Deinit();
+}
+
+void OnTick()
+{
+   // Manage trailing stop on every tick if a position is open
+   if(HasOpenPosition())
+   {
+      g_risk.ManageTrailingStop(g_trade, g_active_trail_mult);
+      return;
+   }
+
+   // Evaluate new entries strictly once per closed bar
+   datetime bar_time = iTime(g_cfg.symbol, g_cfg.timeframe, 0);
+   if(bar_time == g_last_bar_time)
+      return;
+   g_last_bar_time = bar_time;
+
+   string block_reason = "";
+   if(!g_risk.CanOpenNewTrade(block_reason))
+   {
+      if(block_reason != "")
+         Print("[GoldBot] Entry skipped: ", block_reason);
+      return;
+   }
+
+   STradeSignal sig;
+   if(!g_strategy.Evaluate(sig))
+      return;
+
+   double ask = SymbolInfoDouble(g_cfg.symbol, SYMBOL_ASK);
+   double bid = SymbolInfoDouble(g_cfg.symbol, SYMBOL_BID);
+   double entry_price = (sig.direction == SIGNAL_BUY) ? ask : bid;
+   double sl_dist = MathAbs(entry_price - sig.sl_price);
+   double lots = g_risk.CalculateLots(sl_dist);
+   if(lots <= 0.0) return;
+
+   bool ok = false;
+   if(sig.direction == SIGNAL_BUY)
+      ok = g_trade.Buy(lots, g_cfg.symbol, ask, sig.sl_price, sig.tp_price, sig.reason);
+   else if(sig.direction == SIGNAL_SELL)
+      ok = g_trade.Sell(lots, g_cfg.symbol, bid, sig.sl_price, sig.tp_price, sig.reason);
+
+   if(ok)
+   {
+      g_active_trail_mult = sig.trailing_atr_mult;
+      g_entry_time        = TimeCurrent();
+      g_entry_sl          = sig.sl_price;
+      g_entry_tp          = sig.tp_price;
+      g_entry_hour_utc    = g_risk.GetUtcHour(g_entry_time);
+      g_entry_session     = g_risk.ClassifySession(g_entry_hour_utc);
+      g_entry_atr_ratio   = g_risk.GetAtrRatio(1);
+   }
+   else
+   {
+      Print("[GoldBot] Order failed: ", g_trade.ResultRetcode(), " ", g_trade.ResultRetcodeDescription());
+   }
+}
+
+void OnTradeTransaction(
+   const MqlTradeTransaction &trans,
+   const MqlTradeRequest     &request,
+   const MqlTradeResult      &result
+)
+{
+   if(trans.type != TRADE_TRANSACTION_DEAL_ADD) return;
+   ulong deal_ticket = trans.deal;
+   if(deal_ticket == 0) return;
+   if(!HistoryDealSelect(deal_ticket)) return;
+   if(HistoryDealGetInteger(deal_ticket, DEAL_MAGIC) != g_cfg.magic_number) return;
+   if(HistoryDealGetString(deal_ticket, DEAL_SYMBOL) != g_cfg.symbol) return;
+
+   long entry_type = HistoryDealGetInteger(deal_ticket, DEAL_ENTRY);
+   if(entry_type != DEAL_ENTRY_OUT && entry_type != DEAL_ENTRY_OUT_BY) return;
+
+   long   deal_type  = HistoryDealGetInteger(deal_ticket, DEAL_TYPE);
+   string direction  = (deal_type == DEAL_TYPE_SELL) ? "BUY" : "SELL"; // Exit deal is opposite of position
+   double exit_price = HistoryDealGetDouble(deal_ticket, DEAL_PRICE);
+   double lots       = HistoryDealGetDouble(deal_ticket, DEAL_VOLUME);
+   double pnl        = HistoryDealGetDouble(deal_ticket, DEAL_PROFIT)
+                     + HistoryDealGetDouble(deal_ticket, DEAL_SWAP)
+                     + HistoryDealGetDouble(deal_ticket, DEAL_COMMISSION);
+   datetime exit_time = (datetime)HistoryDealGetInteger(deal_ticket, DEAL_TIME);
+   string reason_str = "MT5Close";
+   long reason_code  = HistoryDealGetInteger(deal_ticket, DEAL_REASON);
+   if(reason_code == DEAL_REASON_TP) reason_str = "TP";
+   else if(reason_code == DEAL_REASON_SL) reason_str = "SL";
+
+   string strat_key = (g_strategy != NULL) ? g_strategy.Key() : "goldbot";
+   g_logger.LogClosedTrade(
+      deal_ticket,
+      strat_key,
+      g_cfg.symbol,
+      direction,
+      (g_entry_time > 0) ? g_entry_time : exit_time,
+      exit_time,
+      exit_price,
+      exit_price,
+      g_entry_sl,
+      g_entry_tp,
+      lots,
+      pnl,
+      reason_str,
+      g_entry_hour_utc,
+      g_entry_session,
+      g_entry_atr_ratio
+   );
+}
+//+------------------------------------------------------------------+

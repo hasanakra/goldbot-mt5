@@ -1,0 +1,83 @@
+name: Backtest & Publish Dashboard
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+    inputs:
+      risk_pct:
+        description: "Risk per trade (%)"
+        required: false
+        default: "1.0"
+      daily_loss_limit:
+        description: "Daily loss limit (%)"
+        required: false
+        default: "3.0"
+      block_news_spikes:
+        description: "Block NewsSpike volatility (true/false)"
+        required: false
+        default: "false"
+      timeframe:
+        description: "Timeframe (M15, M30, H1)"
+        required: false
+        default: "M15"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install optional market data fetcher
+        run: pip install -r engine/requirements.txt
+
+      - name: Run 3-strategy Gold backtest online
+        run: |
+          EXTRA_ARGS=""
+          if [ "${{ github.event.inputs.risk_pct }}" != "" ]; then
+            EXTRA_ARGS="$EXTRA_ARGS --risk ${{ github.event.inputs.risk_pct }}"
+          fi
+          if [ "${{ github.event.inputs.daily_loss_limit }}" != "" ]; then
+            EXTRA_ARGS="$EXTRA_ARGS --daily-limit ${{ github.event.inputs.daily_loss_limit }}"
+          fi
+          if [ "${{ github.event.inputs.timeframe }}" != "" ]; then
+            EXTRA_ARGS="$EXTRA_ARGS --timeframe ${{ github.event.inputs.timeframe }}"
+          fi
+          if [ "${{ github.event.inputs.block_news_spikes }}" = "true" ]; then
+            EXTRA_ARGS="$EXTRA_ARGS --block-news"
+          fi
+          python -m engine.run_backtest --online $EXTRA_ARGS --out-dir dashboard/data
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload dashboard artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dashboard
+
+  deploy:
+    needs: backtest
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
