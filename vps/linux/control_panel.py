@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""Private password-protected Live Control Panel for GoldBot MT5 on Linux VPS."""
+
+from __future__ import annotations
+
+import base64
+import glob
+import hmac
+import json
+import mimetypes
+import os
+import subprocess
+import sys
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Dict, Tuple
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+REPO_ROOT = SCRIPT_DIR.parent.parent
+DASHBOARD_DIR = REPO_ROOT / "dashboard"
+MT5_CONFIG_DIR = SCRIPT_DIR / "mt5_config"
+ENV_FILE = SCRIPT_DIR / ".env"
+
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+
+def load_env(path: Path) -> Dict[str, str]:
+    env: Dict[str, str] = {}
+    if not path.exists():
+        return env
+    for line in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        env[k.strip()] = v.strip().strip('"').strip("'")
+    return env
+
+
+def get_credentials() -> Tuple[str, str]:
+    env = load_env(ENV_FILE)
+    user = os.environ.get("PANEL_USER") or env.get("VNC_USER") or "goldbot"
+    pw = os.environ.get("PANEL_PASSWORD") or env.get("VNC_PASSWORD") or ""
+    return user, pw
+
+
+def find_first(pattern: str) -> str | None:
+    matches = glob.glob(str(MT5_CONFIG_DIR / pattern), recursive=True)
+    return matches[0] if matches else None
+
+
+def get_container_status() -> str:
+    try:
+        res = subprocess.run(
+            ["docker", "ps", "-a", "--filter", "name=^goldbot-mt5$", "--format", "{{.Status}}"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+        out = res.stdout.strip()
+        return out if out else "Not Found"
+    except Exception as exc:
+        return f"Unknown ({exc})"
+
+
+def run_shell(cmd: list[str], timeout: int = 120) -> Tuple[bool, str]:
+    try:
+        res = subprocess.run(cmd, cwd=str(REPO_ROOT), capture_output=True, text=True, timeout=timeout)
+        output = (res.stdout + "\n" + res.stderr).strip()
+        return res.returncode == 0, output[-4000:]
+    except Exception as exc:
+        return False, str(exc)
+
+
+class ControlPanelHandler(BaseHTTPRequestHandler):
+    def log_message(self, format: str, *args) -> None:  # noqa: A002
+        return
+
+    def _is_authorized(self) -> bool:
+        expected_user, expected_pw = get_credentials()
+        if not expected_pw:
+            return False
+        auth = self.headers.get("Authorization", "")
+        if not auth.startswith("Basic "):
+            return False
+        try:
+            decoded = base64.b64decode(auth[6:].strip()).decode("utf-8")
+            user, pw = decoded.split(":", 1)
+        except Exception:
+            return False
+        return hmac.compare_digest(user, expected_user) and hmac.compare_digest(pw, expected_pw)
+
+    def _require_auth(self) -> None:
+        self.send_response(401)
+        self.send_header("WWW-Authenticate", 'Basic realm="GoldBot MT5 Control Panel"')
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(b"Authentication required")
+
+    def _send_json(self, code: int, payload: dict) -> None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _send_bytes(self, code: int, body: bytes, content_type: str) -> None:
+        self.send_response(code)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self) -> None:
+        if not self._is_authorized():
+            self._require_auth()
+            return
+
+        path = self.path.split("?", 1)[0]
+
+        if path == "/api/health":
+            self._send_json(
+                200,
+                {
+                    "panel": True,
+                    "container_status": get_container_status(),
+                    "vnc_port": 3000,
+                    "updated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+                },
+            )
+            return
+
+        if path == "/data/live_status.json":
+            live_file = find_first("**/Common/Files/GoldBot/live_status.json")
+            if live_file and os.path.exists(live_file):
+                raw = Path(live_file).read_bytes()
+                self._send_bytes(200, raw, "application/json; charset=utf-8")
+                return
+            fallback = DASHBOARD_DIR / "data" / "live_status.json"
+            if fallback.exists():
+                self._send_bytes(200, fallback.read_bytes(), "application/json; charset=utf-8")
+                return
+            self._send_json(200, {"connected": False, "open_positions": []})
+            return
+
+        if path == "/data/results.json":
+            csv_file = find_first("**/Common/Files/GoldBot/trades_log.csv")
+            if csv_file and os.path.exists(csv_file):
+                try:
+                    from engine.mt5_report_importer import import_mt5_trades_csv
+
+                    report = import_mt5_trades_csv(csv_file, initial_balance=10000.0)
+                    if report.get("strategies"):
+                        self._send_json(200, report)
+                        return
+                except Exception:
+                    pass
+            fallback = DASHBOARD_DIR / "data" / "results.json"
+            if fallback.exists():
+                self._send_bytes(200, fallback.read_bytes(), "application/json; charset=utf-8")
+                return
+            self._send_json(404, {"error": "results.json not found"})
+            return
+
+        # Serve static dashboard files safely
+        rel = "index.html" if path in ("/", "") else path.lstrip("/")
+        target = (DASHBOARD_DIR / rel).resolve()
+        if not str(target).startswith(str(DASHBOARD_DIR.resolve())) or not target.is_file():
+            self._send_bytes(404, b"Not Found", "text/plain; charset=utf-8")
+            return
+
+        ctype, _ = mimetypes.guess_type(str(target))
+        if not ctype:
+            ctype = "application/octet-stream"
+        if ctype.startswith("text/") or ctype in ("application/javascript", "application/json"):
+            ctype = f"{ctype}; charset=utf-8"
+        self._send_bytes(200, target.read_bytes(), ctype)
+
+    def do_POST(self) -> None:
+        if not self._is_authorized():
+            self._require_auth()
+            return
+
+        path = self.path.split("?", 1)[0]
+
+        if path == "/api/deploy-ea":
+            ok, output = run_shell(["bash", str(SCRIPT_DIR / "deploy_ea_linux.sh")], timeout=180)
+            self._send_json(200 if ok else 500, {"ok": ok, "output": output})
+            return
+
+        if path == "/api/restart-mt5":
+            ok, output = run_shell(["docker", "restart", "goldbot-mt5"], timeout=60)
+            self._send_json(200 if ok else 500, {"ok": ok, "output": output})
+            return
+
+        self._send_json(404, {"ok": False, "error": "Unknown endpoint"})
+
+
+def main() -> None:
+    host = os.environ.get("PANEL_HOST", "0.0.0.0")
+    port = int(os.environ.get("PANEL_PORT", "8080"))
+    user, pw = get_credentials()
+    if not pw:
+        print(f"[ERROR] No password found in {ENV_FILE} (VNC_PASSWORD). Run setup_linux_vps.sh first.", file=sys.stderr)
+        sys.exit(1)
+    print(f"GoldBot Private Control Panel listening on http://{host}:{port} (user: {user})")
+    server = ThreadingHTTPServer((host, port), ControlPanelHandler)
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

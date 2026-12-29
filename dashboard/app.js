@@ -3,6 +3,8 @@
   const chartInstances = {};
   let reportData = null;
   let liveStatus = null;
+  let vpsPanelAvailable = false;
+  let livePollTimer = null;
   let activeStrategyKey = "overview";
 
   function destroyChart(id) {
@@ -462,11 +464,67 @@
     });
   }
 
+  async function detectVpsPanel() {
+    if (window.location.protocol === "file:" || window.location.hostname.endsWith("github.io")) {
+      return;
+    }
+    try {
+      const res = await fetch("/api/health", { cache: "no-store" });
+      if (!res.ok) return;
+      const info = await res.json();
+      if (!info || !info.panel) return;
+      vpsPanelAvailable = true;
+      const card = document.getElementById("vpsControlCard");
+      const text = document.getElementById("vpsContainerText");
+      if (card) card.style.display = "block";
+      if (text) text.textContent = info.container_status || "goldbot-mt5";
+
+      const out = document.getElementById("vpsActionOutput");
+      const runAction = async (endpoint, label) => {
+        if (out) {
+          out.style.display = "block";
+          out.textContent = `⏳ ${label}...`;
+        }
+        try {
+          const r = await fetch(endpoint, { method: "POST" });
+          const j = await r.json();
+          if (out) out.textContent = (j.ok ? "✅ تم بنجاح:\n" : "❌ حدث خطأ:\n") + (j.output || j.error || "");
+          await detectVpsPanel();
+        } catch (err) {
+          if (out) out.textContent = `❌ تعذر الاتصال: ${err.message}`;
+        }
+      };
+
+      const deployBtn = document.getElementById("btnDeployEa");
+      const restartBtn = document.getElementById("btnRestartMt5");
+      if (deployBtn && !deployBtn.dataset.bound) {
+        deployBtn.dataset.bound = "1";
+        deployBtn.addEventListener("click", () => runAction("/api/deploy-ea", "جاري تحديث وترجمة GoldBot_EA"));
+      }
+      if (restartBtn && !restartBtn.dataset.bound) {
+        restartBtn.dataset.bound = "1";
+        restartBtn.addEventListener("click", () => runAction("/api/restart-mt5", "جاري إعادة تشغيل حاوية MT5"));
+      }
+
+      if (!livePollTimer) {
+        livePollTimer = setInterval(async () => {
+          if (vpsPanelAvailable && activeStrategyKey === "live") {
+            liveStatus = await loadLiveStatus(true);
+            renderLiveView(liveStatus);
+          }
+        }, 10000);
+      }
+    } catch (_) {
+      // Static hosting (GitHub Pages) - keep VPS card hidden
+    }
+  }
+
   Promise.all([loadData(false), loadLiveStatus(false)])
     .then(([data, live]) => {
       reportData = data;
       liveStatus = live;
       renderActiveView();
+      detectVpsPanel();
     })
     .catch((err) => {
       document.getElementById("metaSubtitle").textContent = `خطأ في تحميل البيانات: ${err.message}`;

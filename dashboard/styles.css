@@ -372,6 +372,27 @@ tbody tr:hover { background: rgba(56, 189, 248, 0.05); }
   font-size: 0.83rem;
 }
 
+.vps-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.vps-output {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #090e1a;
+  border: 1px solid var(--border);
+  color: #cbd5e1;
+  font-size: 0.78rem;
+  max-height: 200px;
+  overflow: auto;
+  direction: ltr;
+  text-align: left;
+  white-space: pre-wrap;
+}
+
 .footer {
   text-align: center;
   padding: 18px;

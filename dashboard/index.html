@@ -78,6 +78,25 @@
         <div class="kpi-grid" id="liveAccountGrid"></div>
       </div>
 
+      <div class="card" id="vpsControlCard" style="display:none;">
+        <div class="live-header">
+          <h2 style="margin:0;">⚙️ تحكم مباشر بالـ VPS (خاص ومحمي)</h2>
+          <div class="live-status-pill connected" id="vpsContainerPill">
+            <span class="status-dot connected"></span>
+            <span id="vpsContainerText">جاري الفحص...</span>
+          </div>
+        </div>
+        <p class="muted" style="margin:8px 0 12px;">
+          يتم تحديث بيانات الحساب والصفقات المفتوحة تلقائياً كل <strong>10 ثواني</strong>.
+        </p>
+        <div class="vps-actions">
+          <button id="btnDeployEa" class="refresh-btn" type="button">⚡ تحديث وترجمة الإكسبرت (v2.10)</button>
+          <button id="btnRestartMt5" class="refresh-btn" type="button">🔄 إعادة تشغيل MT5</button>
+          <a id="btnOpenVnc" class="refresh-btn" href="http://localhost:3000" target="_blank" rel="noopener" style="text-decoration:none;">🖥️ فتح شاشة MT5 (حساب ديمو)</a>
+        </div>
+        <pre id="vpsActionOutput" class="vps-output" style="display:none;"></pre>
+      </div>
+
       <div class="card">
         <h2>الصفقات المفتوحة حالياً (Open Positions)</h2>
         <div class="table-wrap">
