@@ -109,7 +109,7 @@ public:
       string json = StringFormat(
          "{\n"
          "  \"connected\": true,\n"
-         "  \"ea_version\": \"2.30\",\n"
+         "  \"ea_version\": \"2.31\",\n"
          "  \"updated_at_utc\": \"%s\",\n"
          "  \"broker_server\": \"%s\",\n"
          "  \"account_login\": %I64d,\n"

@@ -202,14 +202,17 @@ public:
 
    void ManageTrailingStop(CTrade &trade, double trailing_atr_mult)
    {
-      if(trailing_atr_mult <= 0.0) return;
+      if(trailing_atr_mult <= 0.0 && m_cfg.breakeven_atr_mult <= 0.0) return;
       double atr_val = GetCurrentAtr(1);
       if(atr_val <= 0.0) return;
 
-      int digits = (int)SymbolInfoInteger(m_cfg.symbol, SYMBOL_DIGITS);
-      double bid = SymbolInfoDouble(m_cfg.symbol, SYMBOL_BID);
-      double ask = SymbolInfoDouble(m_cfg.symbol, SYMBOL_ASK);
-      double stops_level = SymbolInfoInteger(m_cfg.symbol, SYMBOL_TRADE_STOPS_LEVEL) * SymbolInfoDouble(m_cfg.symbol, SYMBOL_POINT);
+      int    digits      = (int)SymbolInfoInteger(m_cfg.symbol, SYMBOL_DIGITS);
+      double point       = SymbolInfoDouble(m_cfg.symbol, SYMBOL_POINT);
+      double bid         = SymbolInfoDouble(m_cfg.symbol, SYMBOL_BID);
+      double ask         = SymbolInfoDouble(m_cfg.symbol, SYMBOL_ASK);
+      double stops_level = (double)SymbolInfoInteger(m_cfg.symbol, SYMBOL_TRADE_STOPS_LEVEL) * point;
+      double min_step    = 5.0 * point;
+      double be_buf      = MathMax((double)m_cfg.breakeven_buffer_pts * point, MathAbs(ask - bid));
 
       for(int i = PositionsTotal() - 1; i >= 0; i--)
       {
@@ -222,18 +225,47 @@ public:
          double open_price = PositionGetDouble(POSITION_PRICE_OPEN);
          double cur_sl     = PositionGetDouble(POSITION_SL);
          double cur_tp     = PositionGetDouble(POSITION_TP);
+         double target_sl  = 0.0;
 
          if(type == POSITION_TYPE_BUY)
          {
-            double new_sl = NormalizeDouble(bid - atr_val * trailing_atr_mult, digits);
-            if(new_sl > open_price && (cur_sl == 0.0 || new_sl > cur_sl) && (bid - new_sl) > stops_level)
-               trade.PositionModify(ticket, new_sl, cur_tp);
+            double profit_dist = bid - open_price;
+            // 1. Breakeven lock-in (entry + spread buffer)
+            if(m_cfg.breakeven_atr_mult > 0.0 && profit_dist >= atr_val * m_cfg.breakeven_atr_mult)
+            {
+               double be_sl = NormalizeDouble(open_price + be_buf, digits);
+               if(be_sl < bid - stops_level && (cur_sl == 0.0 || be_sl > cur_sl + min_step))
+                  target_sl = be_sl;
+            }
+            // 2. Trailing stop behind price
+            if(trailing_atr_mult > 0.0)
+            {
+               double tr_sl = NormalizeDouble(bid - atr_val * trailing_atr_mult, digits);
+               if(tr_sl > open_price && tr_sl < bid - stops_level && (cur_sl == 0.0 || tr_sl > cur_sl + min_step))
+                  if(tr_sl > target_sl) target_sl = tr_sl;
+            }
+            if(target_sl > 0.0 && (cur_sl == 0.0 || target_sl > cur_sl + min_step))
+               trade.PositionModify(ticket, target_sl, cur_tp);
          }
          else if(type == POSITION_TYPE_SELL)
          {
-            double new_sl = NormalizeDouble(ask + atr_val * trailing_atr_mult, digits);
-            if(new_sl < open_price && (cur_sl == 0.0 || new_sl < cur_sl) && (new_sl - ask) > stops_level)
-               trade.PositionModify(ticket, new_sl, cur_tp);
+            double profit_dist = open_price - ask;
+            // 1. Breakeven lock-in (entry - spread buffer)
+            if(m_cfg.breakeven_atr_mult > 0.0 && profit_dist >= atr_val * m_cfg.breakeven_atr_mult)
+            {
+               double be_sl = NormalizeDouble(open_price - be_buf, digits);
+               if(be_sl > ask + stops_level && (cur_sl == 0.0 || be_sl < cur_sl - min_step))
+                  target_sl = be_sl;
+            }
+            // 2. Trailing stop behind price
+            if(trailing_atr_mult > 0.0)
+            {
+               double tr_sl = NormalizeDouble(ask + atr_val * trailing_atr_mult, digits);
+               if(tr_sl < open_price && tr_sl > ask + stops_level && (cur_sl == 0.0 || tr_sl < cur_sl - min_step))
+                  if(target_sl == 0.0 || tr_sl < target_sl) target_sl = tr_sl;
+            }
+            if(target_sl > 0.0 && (cur_sl == 0.0 || target_sl < cur_sl - min_step))
+               trade.PositionModify(ticket, target_sl, cur_tp);
          }
       }
    }

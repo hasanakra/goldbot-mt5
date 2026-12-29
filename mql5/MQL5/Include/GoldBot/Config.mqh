@@ -52,6 +52,8 @@ struct SBotConfig
    int                slippage_points;
    bool               block_extreme_volatility;
    double             extreme_atr_ratio;
+   double             breakeven_atr_mult;
+   int                breakeven_buffer_pts;
 
    // Session Breakout
    int                sb_asian_start_hour;

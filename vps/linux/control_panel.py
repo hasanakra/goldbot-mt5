@@ -233,6 +233,8 @@ def _trade_alert_watcher() -> None:
             seen_open = {t for t in seen_open if t in current_tickets}
 
             # Detect newly closed trades
+            if len(closed_rows) < seen_closed:
+                seen_closed = len(closed_rows)
             if len(closed_rows) > seen_closed:
                 new_rows = closed_rows[seen_closed:]
                 seen_closed = len(closed_rows)
