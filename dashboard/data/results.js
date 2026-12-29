@@ -1,10 +1,10 @@
 window.BACKTEST_RESULTS = {
   "meta": {
     "symbol": "XAUUSD",
-    "timeframe": "M15",
+    "timeframe": "H1",
     "data_source": "synthetic_sample",
     "data_source_label_ar": "بيانات اختبارية محاكاة للذهب (للتجربة الأولية فقط - بدّلها ببيانات MT5 أو GitHub Online)",
-    "generated_at": "2026-12-29 12:51 UTC",
+    "generated_at": "2026-12-29 13:23 UTC",
     "bars_count": 12480,
     "date_from": "2026-06-01 00:00",
     "date_to": "2026-11-27 23:45",
@@ -12,7 +12,7 @@ window.BACKTEST_RESULTS = {
     "risk_per_trade_pct": 1.0,
     "daily_loss_limit_pct": 3.0,
     "max_drawdown_pct": 10.0,
-    "block_extreme_volatility": false
+    "block_extreme_volatility": true
   },
   "strategies": [
     {
@@ -21,24 +21,24 @@ window.BACKTEST_RESULTS = {
       "name_ar": "كسر جلسة آسيا (لندن/نيويورك)",
       "description_ar": "يحدد أعلى وأدنى سعر للجلسة الآسيوية (00:00–06:59 UTC) ويدخل عند الكسر في لندن/التداخل مع فلتر اتجاه EMA200 ووقف خسارة ATR.",
       "kpis": {
-        "net_profit": -630.14,
-        "return_pct": -6.3,
-        "final_balance": 9369.86,
-        "total_trades": 36,
-        "wins": 13,
-        "losses": 23,
-        "win_rate": 36.1,
-        "profit_factor": 0.72,
-        "expectancy_r": -0.19,
-        "avg_win": 126.98,
-        "avg_loss": -99.17,
-        "gross_profit": 1650.74,
-        "gross_loss": 2280.88,
-        "max_drawdown_pct": 10.31,
-        "max_drawdown_usd": 1077.64,
+        "net_profit": -512.73,
+        "return_pct": -5.13,
+        "final_balance": 9487.27,
+        "total_trades": 32,
+        "wins": 12,
+        "losses": 20,
+        "win_rate": 37.5,
+        "profit_factor": 0.74,
+        "expectancy_r": -0.16,
+        "avg_win": 124.36,
+        "avg_loss": -100.25,
+        "gross_profit": 1492.34,
+        "gross_loss": 2005.07,
+        "max_drawdown_pct": 10.28,
+        "max_drawdown_usd": 1086.98,
         "max_consecutive_losses": 6,
-        "sharpe_ratio": -0.94,
-        "skipped_news_spikes": 0,
+        "sharpe_ratio": -0.78,
+        "skipped_news_spikes": 2,
         "skipped_daily_limit": 0
       },
       "by_hour": [
@@ -113,34 +113,64 @@ window.BACKTEST_RESULTS = {
           "key": "06:00"
         },
         {
-          "trades": 12,
-          "wins": 4,
-          "losses": 8,
-          "win_rate": 33.3,
-          "pnl": -153.56,
-          "avg_r": -0.14,
+          "trades": 0,
+          "wins": 0,
+          "losses": 0,
+          "win_rate": 0.0,
+          "pnl": 0.0,
+          "avg_r": 0.0,
           "hour": 7,
           "key": "07:00"
         },
         {
-          "trades": 9,
+          "trades": 11,
           "wins": 6,
-          "losses": 3,
-          "win_rate": 66.7,
-          "pnl": 359.67,
-          "avg_r": 0.4,
+          "losses": 5,
+          "win_rate": 54.5,
+          "pnl": 147.92,
+          "avg_r": 0.14,
           "hour": 8,
           "key": "08:00"
         },
         {
-          "trades": 4,
-          "wins": 2,
-          "losses": 2,
-          "win_rate": 50.0,
-          "pnl": -9.83,
-          "avg_r": -0.04,
+          "trades": 8,
+          "wins": 3,
+          "losses": 5,
+          "win_rate": 37.5,
+          "pnl": -140.3,
+          "avg_r": -0.2,
           "hour": 9,
           "key": "09:00"
+        },
+        {
+          "trades": 3,
+          "wins": 2,
+          "losses": 1,
+          "win_rate": 66.7,
+          "pnl": 225.92,
+          "avg_r": 0.75,
+          "hour": 10,
+          "key": "10:00"
+        },
+        {
+          "trades": 5,
+          "wins": 0,
+          "losses": 5,
+          "win_rate": 0.0,
+          "pnl": -499.07,
+          "avg_r": -1.01,
+          "hour": 11,
+          "key": "11:00"
+        },
+        {
+          "trades": 5,
+          "wins": 1,
+          "losses": 4,
+          "win_rate": 20.0,
+          "pnl": -247.2,
+          "avg_r": -0.48,
+          "hour": 12,
+          "key": "12:00"
         },
         {
           "trades": 0,
@@ -149,46 +179,16 @@ window.BACKTEST_RESULTS = {
           "win_rate": 0.0,
           "pnl": 0.0,
           "avg_r": 0.0,
-          "hour": 10,
-          "key": "10:00"
-        },
-        {
-          "trades": 2,
-          "wins": 0,
-          "losses": 2,
-          "win_rate": 0.0,
-          "pnl": -201.0,
-          "avg_r": -1.01,
-          "hour": 11,
-          "key": "11:00"
-        },
-        {
-          "trades": 4,
-          "wins": 1,
-          "losses": 3,
-          "win_rate": 25.0,
-          "pnl": -135.24,
-          "avg_r": -0.35,
-          "hour": 12,
-          "key": "12:00"
-        },
-        {
-          "trades": 2,
-          "wins": 0,
-          "losses": 2,
-          "win_rate": 0.0,
-          "pnl": -193.41,
-          "avg_r": -1.01,
           "hour": 13,
           "key": "13:00"
         },
         {
-          "trades": 3,
+          "trades": 0,
           "wins": 0,
-          "losses": 3,
+          "losses": 0,
           "win_rate": 0.0,
-          "pnl": -296.77,
-          "avg_r": -1.01,
+          "pnl": 0.0,
+          "avg_r": 0.0,
           "hour": 14,
           "key": "14:00"
         },
@@ -295,20 +295,20 @@ window.BACKTEST_RESULTS = {
         },
         {
           "trades": 27,
-          "wins": 12,
-          "losses": 15,
-          "win_rate": 44.4,
-          "pnl": -4.72,
-          "avg_r": -0.01,
+          "wins": 11,
+          "losses": 16,
+          "win_rate": 40.7,
+          "pnl": -265.53,
+          "avg_r": -0.1,
           "key": "London"
         },
         {
-          "trades": 9,
+          "trades": 5,
           "wins": 1,
-          "losses": 8,
-          "win_rate": 11.1,
-          "pnl": -625.42,
-          "avg_r": -0.72,
+          "losses": 4,
+          "win_rate": 20.0,
+          "pnl": -247.2,
+          "avg_r": -0.48,
           "key": "Overlap"
         },
         {
@@ -333,47 +333,47 @@ window.BACKTEST_RESULTS = {
       "by_day": [
         {
           "trades": 6,
-          "wins": 4,
-          "losses": 2,
-          "win_rate": 66.7,
-          "pnl": 458.61,
-          "avg_r": 0.74,
-          "key": "Mon"
-        },
-        {
-          "trades": 6,
           "wins": 2,
           "losses": 4,
           "win_rate": 33.3,
-          "pnl": -218.7,
-          "avg_r": -0.37,
-          "key": "Tue"
-        },
-        {
-          "trades": 9,
-          "wins": 3,
-          "losses": 6,
-          "win_rate": 33.3,
-          "pnl": -266.0,
-          "avg_r": -0.3,
-          "key": "Wed"
+          "pnl": -66.13,
+          "avg_r": -0.13,
+          "key": "Mon"
         },
         {
           "trades": 7,
-          "wins": 2,
-          "losses": 5,
-          "win_rate": 28.6,
-          "pnl": -173.23,
-          "avg_r": -0.26,
-          "key": "Thu"
+          "wins": 3,
+          "losses": 4,
+          "win_rate": 42.9,
+          "pnl": -51.49,
+          "avg_r": -0.08,
+          "key": "Tue"
         },
         {
           "trades": 8,
-          "wins": 2,
-          "losses": 6,
-          "win_rate": 25.0,
-          "pnl": -430.82,
-          "avg_r": -0.55,
+          "wins": 3,
+          "losses": 5,
+          "win_rate": 37.5,
+          "pnl": -177.13,
+          "avg_r": -0.21,
+          "key": "Wed"
+        },
+        {
+          "trades": 6,
+          "wins": 1,
+          "losses": 5,
+          "win_rate": 16.7,
+          "pnl": -344.77,
+          "avg_r": -0.57,
+          "key": "Thu"
+        },
+        {
+          "trades": 5,
+          "wins": 3,
+          "losses": 2,
+          "win_rate": 60.0,
+          "pnl": 126.79,
+          "avg_r": 0.26,
           "key": "Fri"
         }
       ],
@@ -388,12 +388,12 @@ window.BACKTEST_RESULTS = {
           "key": "Low"
         },
         {
-          "trades": 26,
-          "wins": 11,
-          "losses": 15,
-          "win_rate": 42.3,
-          "pnl": -23.64,
-          "avg_r": -0.02,
+          "trades": 22,
+          "wins": 10,
+          "losses": 12,
+          "win_rate": 45.5,
+          "pnl": 98.18,
+          "avg_r": 0.05,
           "key": "Normal"
         },
         {
@@ -401,7 +401,7 @@ window.BACKTEST_RESULTS = {
           "wins": 2,
           "losses": 8,
           "win_rate": 20.0,
-          "pnl": -606.5,
+          "pnl": -610.91,
           "avg_r": -0.62,
           "key": "High"
         },
@@ -417,41 +417,41 @@ window.BACKTEST_RESULTS = {
       ],
       "by_direction": [
         {
-          "trades": 15,
+          "trades": 13,
           "wins": 5,
-          "losses": 10,
-          "win_rate": 33.3,
-          "pnl": -489.16,
-          "avg_r": -0.33,
+          "losses": 8,
+          "win_rate": 38.5,
+          "pnl": -282.6,
+          "avg_r": -0.23,
           "key": "BUY"
         },
         {
-          "trades": 21,
-          "wins": 8,
-          "losses": 13,
-          "win_rate": 38.1,
-          "pnl": -140.98,
-          "avg_r": -0.08,
+          "trades": 19,
+          "wins": 7,
+          "losses": 12,
+          "win_rate": 36.8,
+          "pnl": -230.13,
+          "avg_r": -0.12,
           "key": "SELL"
         }
       ],
       "by_exit_reason": [
         {
-          "trades": 23,
+          "trades": 20,
           "wins": 0,
-          "losses": 23,
+          "losses": 20,
           "win_rate": 0.0,
-          "pnl": -2280.88,
+          "pnl": -2005.07,
           "avg_r": -1.01,
           "key": "SL"
         },
         {
-          "trades": 10,
-          "wins": 10,
+          "trades": 9,
+          "wins": 9,
           "losses": 0,
           "win_rate": 100.0,
-          "pnl": 1617.1,
-          "avg_r": 1.62,
+          "pnl": 1458.39,
+          "avg_r": 1.63,
           "key": "TP"
         },
         {
@@ -459,7 +459,7 @@ window.BACKTEST_RESULTS = {
           "wins": 3,
           "losses": 0,
           "win_rate": 100.0,
-          "pnl": 33.64,
+          "pnl": 33.95,
           "avg_r": 0.11,
           "key": "TrailingSL"
         }
@@ -476,209 +476,189 @@ window.BACKTEST_RESULTS = {
           "drawdown_pct": 0.0
         },
         {
-          "time": "2026-06-04 08:15",
-          "equity": 10059.24,
-          "drawdown_pct": 1.0
-        },
-        {
           "time": "2026-06-04 09:15",
-          "equity": 9961.01,
-          "drawdown_pct": 1.97
+          "equity": 10063.01,
+          "drawdown_pct": 0.97
         },
         {
           "time": "2026-06-05 09:45",
-          "equity": 9963.62,
-          "drawdown_pct": 1.94
+          "equity": 10065.62,
+          "drawdown_pct": 0.94
         },
         {
           "time": "2026-06-05 12:45",
-          "equity": 10121.84,
-          "drawdown_pct": 0.39
+          "equity": 10223.84,
+          "drawdown_pct": 0.0
         },
         {
           "time": "2026-06-08 10:15",
-          "equity": 10283.35,
+          "equity": 10385.35,
           "drawdown_pct": 0.0
         },
         {
-          "time": "2026-06-09 08:30",
-          "equity": 10447.5,
+          "time": "2026-06-09 11:30",
+          "equity": 10552.21,
           "drawdown_pct": 0.0
-        },
-        {
-          "time": "2026-06-09 15:45",
-          "equity": 10344.52,
-          "drawdown_pct": 0.99
-        },
-        {
-          "time": "2026-06-11 07:45",
-          "equity": 10242.22,
-          "drawdown_pct": 1.96
-        },
-        {
-          "time": "2026-06-12 14:15",
-          "equity": 10145.86,
-          "drawdown_pct": 2.89
-        },
-        {
-          "time": "2026-06-15 07:30",
-          "equity": 10307.56,
-          "drawdown_pct": 1.34
         },
         {
           "time": "2026-06-16 11:15",
-          "equity": 10329.6,
-          "drawdown_pct": 1.13
+          "equity": 10574.25,
+          "drawdown_pct": 0.0
         },
         {
           "time": "2026-06-17 08:45",
-          "equity": 10227.0,
-          "drawdown_pct": 2.11
+          "equity": 10467.85,
+          "drawdown_pct": 1.01
         },
         {
           "time": "2026-06-17 12:30",
-          "equity": 10124.42,
-          "drawdown_pct": 3.09
+          "equity": 10365.27,
+          "drawdown_pct": 1.98
         },
         {
-          "time": "2026-06-18 08:30",
-          "equity": 10285.58,
-          "drawdown_pct": 1.55
+          "time": "2026-06-18 13:15",
+          "equity": 10262.37,
+          "drawdown_pct": 2.95
         },
         {
           "time": "2026-06-19 08:30",
-          "equity": 10185.08,
-          "drawdown_pct": 2.51
+          "equity": 10161.87,
+          "drawdown_pct": 3.9
         },
         {
           "time": "2026-06-22 09:30",
-          "equity": 10350.28,
-          "drawdown_pct": 0.93
+          "equity": 10327.07,
+          "drawdown_pct": 2.34
         },
         {
-          "time": "2026-06-23 08:00",
-          "equity": 10246.33,
-          "drawdown_pct": 1.93
-        },
-        {
-          "time": "2026-06-24 13:30",
-          "equity": 10144.41,
-          "drawdown_pct": 2.9
-        },
-        {
-          "time": "2026-06-24 15:30",
-          "equity": 10048.86,
-          "drawdown_pct": 3.82
-        },
-        {
-          "time": "2026-06-25 09:15",
-          "equity": 10208.54,
-          "drawdown_pct": 2.29
-        },
-        {
-          "time": "2026-06-26 08:45",
-          "equity": 10106.17,
+          "time": "2026-06-23 16:15",
+          "equity": 10228.47,
           "drawdown_pct": 3.27
         },
         {
-          "time": "2026-06-29 08:00",
-          "equity": 10267.33,
-          "drawdown_pct": 1.72
+          "time": "2026-06-24 13:30",
+          "equity": 10126.55,
+          "drawdown_pct": 4.23
         },
         {
-          "time": "2026-06-30 10:15",
-          "equity": 10165.83,
-          "drawdown_pct": 2.7
+          "time": "2026-06-25 09:15",
+          "equity": 10286.23,
+          "drawdown_pct": 2.72
+        },
+        {
+          "time": "2026-06-30 10:45",
+          "equity": 10184.59,
+          "drawdown_pct": 3.68
         },
         {
           "time": "2026-07-01 10:00",
-          "equity": 10328.91,
-          "drawdown_pct": 1.14
+          "equity": 10347.67,
+          "drawdown_pct": 2.14
         },
         {
-          "time": "2026-07-02 12:30",
-          "equity": 10230.67,
-          "drawdown_pct": 2.08
+          "time": "2026-07-02 11:30",
+          "equity": 10244.63,
+          "drawdown_pct": 3.12
         },
         {
-          "time": "2026-07-02 14:15",
-          "equity": 10132.63,
-          "drawdown_pct": 3.01
-        },
-        {
-          "time": "2026-07-03 09:00",
-          "equity": 10032.11,
-          "drawdown_pct": 3.98
-        },
-        {
-          "time": "2026-07-03 18:00",
-          "equity": 9935.06,
-          "drawdown_pct": 4.9
+          "time": "2026-07-03 09:45",
+          "equity": 10409.63,
+          "drawdown_pct": 1.56
         },
         {
           "time": "2026-07-06 09:30",
-          "equity": 9838.34,
-          "drawdown_pct": 5.83
+          "equity": 10304.85,
+          "drawdown_pct": 2.55
         },
         {
           "time": "2026-07-07 08:45",
-          "equity": 9741.88,
-          "drawdown_pct": 6.75
+          "equity": 10200.97,
+          "drawdown_pct": 3.53
         },
         {
           "time": "2026-07-08 09:15",
-          "equity": 9750.87,
-          "drawdown_pct": 6.67
+          "equity": 10210.27,
+          "drawdown_pct": 3.44
         },
         {
           "time": "2026-07-08 12:15",
-          "equity": 9652.45,
-          "drawdown_pct": 7.61
+          "equity": 10111.85,
+          "drawdown_pct": 4.37
         },
         {
           "time": "2026-07-09 13:00",
-          "equity": 9558.95,
-          "drawdown_pct": 8.5
-        },
-        {
-          "time": "2026-07-10 07:30",
-          "equity": 9464.1,
-          "drawdown_pct": 9.41
+          "equity": 10009.85,
+          "drawdown_pct": 5.34
         },
         {
           "time": "2026-07-13 09:00",
-          "equity": 9369.86,
-          "drawdown_pct": 10.31
+          "equity": 9910.65,
+          "drawdown_pct": 6.28
+        },
+        {
+          "time": "2026-07-14 12:00",
+          "equity": 10068.25,
+          "drawdown_pct": 4.79
+        },
+        {
+          "time": "2026-07-15 12:00",
+          "equity": 9966.82,
+          "drawdown_pct": 5.74
+        },
+        {
+          "time": "2026-07-16 12:15",
+          "equity": 9868.54,
+          "drawdown_pct": 6.67
+        },
+        {
+          "time": "2026-07-17 11:00",
+          "equity": 9770.0,
+          "drawdown_pct": 7.61
+        },
+        {
+          "time": "2026-07-20 09:45",
+          "equity": 9674.74,
+          "drawdown_pct": 8.51
+        },
+        {
+          "time": "2026-07-20 11:45",
+          "equity": 9581.14,
+          "drawdown_pct": 9.39
+        },
+        {
+          "time": "2026-07-21 11:00",
+          "equity": 9487.27,
+          "drawdown_pct": 10.28
         }
       ],
       "diagnosis": [
         {
           "severity": "high",
           "title": "تم إيقاف البوت بسبب حد أقصى للتراجع (Max Drawdown)",
-          "detail": "وصل التراجع إلى 10.31% وتم تفعيل قاطع الحماية.",
+          "detail": "وصل التراجع إلى 10.28% وتم تفعيل قاطع الحماية.",
           "recommendation": "خفّض نسبة المخاطرة بالصفقة أو أضف فلاتر للجلسات وأوقات الأخبار قبل إعادة الاختبار."
         },
         {
           "severity": "high",
-          "title": "أضعف جلسة تداول: Overlap",
-          "detail": "خسارة -625.42$ خلال 9 صفقات (نسبة نجاح 11.1%).",
-          "recommendation": "جرّب إيقاف التداول خلال جلسة Overlap والتركيز على جلسة London (-4.72$)."
+          "title": "أضعف جلسة تداول: London",
+          "detail": "خسارة -265.53$ خلال 27 صفقات (نسبة نجاح 40.7%).",
+          "recommendation": "جرّب إيقاف التداول خلال جلسة London والتركيز على جلسة Overlap (-247.20$)."
         },
         {
           "severity": "medium",
           "title": "ساعات دخول خاسرة متكررة (UTC)",
-          "detail": "أسوأ الساعات: 14:00 (-297$)، 07:00 (-154$)، 12:00 (-135$).",
+          "detail": "أسوأ الساعات: 11:00 (-499$)، 12:00 (-247$)، 09:00 (-140$).",
           "recommendation": "استبعد هذه الساعات عبر فلتر الساعات في الإكسبرت أو تحقق إن كانت تتقاطع مع افتتاح جلسات أو أخبار أمريكية."
         },
         {
           "severity": "medium",
-          "title": "أضعف يوم تداول: Fri",
-          "detail": "سجل 8 صفقات بصافي -430.82$ (نجاح 25.0%).",
-          "recommendation": "راجع صفقات يوم Fri للتأكد من عدم تزامنها مع أخبار أسبوعية قوية."
+          "title": "أضعف يوم تداول: Thu",
+          "detail": "سجل 6 صفقات بصافي -344.77$ (نجاح 16.7%).",
+          "recommendation": "راجع صفقات يوم Thu للتأكد من عدم تزامنها مع أخبار أسبوعية قوية."
         },
         {
           "severity": "high",
-          "title": "معامل الربح أقل من 1.0 (0.72)",
+          "title": "معامل الربح أقل من 1.0 (0.74)",
           "detail": "الاستراتيجية خاسرة إجمالاً بالنسخة الحالية ولا تصلح للتشغيل الحقيقي.",
           "recommendation": "عدّل نسبة الهدف/الوقف (TP/SL) أو أضف الفلاتر الموصى بها أعلاه وأعد الاختبار."
         },
@@ -714,27 +694,6 @@ window.BACKTEST_RESULTS = {
         {
           "id": 2,
           "strategy": "session_breakout",
-          "direction": "SELL",
-          "entry_time": "2026-06-04 07:30",
-          "exit_time": "2026-06-04 08:15",
-          "entry_price": 2315.44,
-          "exit_price": 2318.84,
-          "sl": 2318.79,
-          "tp": 2309.98,
-          "lots": 0.3,
-          "pnl": -102.0,
-          "r_multiple": -1.01,
-          "exit_reason": "SL",
-          "hour_utc": 7,
-          "day_of_week": "Thu",
-          "session": "London",
-          "atr_ratio": 1.33,
-          "volatility_regime": "Normal",
-          "entry_reason": "AsianLowBreakout+EMA200"
-        },
-        {
-          "id": 3,
-          "strategy": "session_breakout",
           "direction": "BUY",
           "entry_time": "2026-06-04 09:00",
           "exit_time": "2026-06-04 09:15",
@@ -754,7 +713,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "AsianHighBreakout+EMA200"
         },
         {
-          "id": 4,
+          "id": 3,
           "strategy": "session_breakout",
           "direction": "BUY",
           "entry_time": "2026-06-05 08:00",
@@ -775,7 +734,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "AsianHighBreakout+EMA200"
         },
         {
-          "id": 5,
+          "id": 4,
           "strategy": "session_breakout",
           "direction": "SELL",
           "entry_time": "2026-06-05 12:15",
@@ -796,7 +755,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "AsianLowBreakout+EMA200"
         },
         {
-          "id": 6,
+          "id": 5,
           "strategy": "session_breakout",
           "direction": "SELL",
           "entry_time": "2026-06-08 08:00",
@@ -817,112 +776,28 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "AsianLowBreakout+EMA200"
         },
         {
+          "id": 6,
+          "strategy": "session_breakout",
+          "direction": "SELL",
+          "entry_time": "2026-06-09 10:00",
+          "exit_time": "2026-06-09 11:30",
+          "entry_price": 2288.05,
+          "exit_price": 2281.87,
+          "sl": 2291.84,
+          "tp": 2281.87,
+          "lots": 0.27,
+          "pnl": 166.86,
+          "r_multiple": 1.63,
+          "exit_reason": "TP",
+          "hour_utc": 10,
+          "day_of_week": "Tue",
+          "session": "London",
+          "atr_ratio": 1.24,
+          "volatility_regime": "Normal",
+          "entry_reason": "AsianLowBreakout+EMA200"
+        },
+        {
           "id": 7,
-          "strategy": "session_breakout",
-          "direction": "SELL",
-          "entry_time": "2026-06-09 07:00",
-          "exit_time": "2026-06-09 08:30",
-          "entry_price": 2287.62,
-          "exit_price": 2282.93,
-          "sl": 2290.52,
-          "tp": 2282.93,
-          "lots": 0.35,
-          "pnl": 164.15,
-          "r_multiple": 1.62,
-          "exit_reason": "TP",
-          "hour_utc": 7,
-          "day_of_week": "Tue",
-          "session": "London",
-          "atr_ratio": 1.05,
-          "volatility_regime": "Normal",
-          "entry_reason": "AsianLowBreakout+EMA200"
-        },
-        {
-          "id": 8,
-          "strategy": "session_breakout",
-          "direction": "BUY",
-          "entry_time": "2026-06-09 14:45",
-          "exit_time": "2026-06-09 15:45",
-          "entry_price": 2296.95,
-          "exit_price": 2291.53,
-          "sl": 2291.58,
-          "tp": 2305.76,
-          "lots": 0.19,
-          "pnl": -102.98,
-          "r_multiple": -1.01,
-          "exit_reason": "SL",
-          "hour_utc": 14,
-          "day_of_week": "Tue",
-          "session": "Overlap",
-          "atr_ratio": 1.14,
-          "volatility_regime": "Normal",
-          "entry_reason": "AsianHighBreakout+EMA200"
-        },
-        {
-          "id": 9,
-          "strategy": "session_breakout",
-          "direction": "BUY",
-          "entry_time": "2026-06-11 07:00",
-          "exit_time": "2026-06-11 07:45",
-          "entry_price": 2298.1,
-          "exit_price": 2294.69,
-          "sl": 2294.74,
-          "tp": 2303.57,
-          "lots": 0.3,
-          "pnl": -102.3,
-          "r_multiple": -1.01,
-          "exit_reason": "SL",
-          "hour_utc": 7,
-          "day_of_week": "Thu",
-          "session": "London",
-          "atr_ratio": 1.32,
-          "volatility_regime": "Normal",
-          "entry_reason": "AsianHighBreakout+EMA200"
-        },
-        {
-          "id": 10,
-          "strategy": "session_breakout",
-          "direction": "SELL",
-          "entry_time": "2026-06-12 13:30",
-          "exit_time": "2026-06-12 14:15",
-          "entry_price": 2272.06,
-          "exit_price": 2280.82,
-          "sl": 2280.77,
-          "tp": 2257.68,
-          "lots": 0.11,
-          "pnl": -96.36,
-          "r_multiple": -1.01,
-          "exit_reason": "SL",
-          "hour_utc": 13,
-          "day_of_week": "Fri",
-          "session": "Overlap",
-          "atr_ratio": 1.88,
-          "volatility_regime": "High",
-          "entry_reason": "AsianLowBreakout+EMA200"
-        },
-        {
-          "id": 11,
-          "strategy": "session_breakout",
-          "direction": "SELL",
-          "entry_time": "2026-06-15 07:00",
-          "exit_time": "2026-06-15 07:30",
-          "entry_price": 2269.3,
-          "exit_price": 2264.68,
-          "sl": 2272.15,
-          "tp": 2264.68,
-          "lots": 0.35,
-          "pnl": 161.7,
-          "r_multiple": 1.62,
-          "exit_reason": "TP",
-          "hour_utc": 7,
-          "day_of_week": "Mon",
-          "session": "London",
-          "atr_ratio": 1.15,
-          "volatility_regime": "Normal",
-          "entry_reason": "AsianLowBreakout+EMA200"
-        },
-        {
-          "id": 12,
           "strategy": "session_breakout",
           "direction": "BUY",
           "entry_time": "2026-06-16 09:30",
@@ -943,7 +818,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "AsianHighBreakout+EMA200"
         },
         {
-          "id": 13,
+          "id": 8,
           "strategy": "session_breakout",
           "direction": "BUY",
           "entry_time": "2026-06-17 08:30",
@@ -952,8 +827,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2253.96,
           "sl": 2254.01,
           "tp": 2263.87,
-          "lots": 0.27,
-          "pnl": -102.6,
+          "lots": 0.28,
+          "pnl": -106.4,
           "r_multiple": -1.01,
           "exit_reason": "SL",
           "hour_utc": 8,
@@ -964,7 +839,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "AsianHighBreakout+EMA200"
         },
         {
-          "id": 14,
+          "id": 9,
           "strategy": "session_breakout",
           "direction": "SELL",
           "entry_time": "2026-06-17 11:45",
@@ -985,28 +860,28 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "AsianLowBreakout+EMA200"
         },
         {
-          "id": 15,
+          "id": 10,
           "strategy": "session_breakout",
           "direction": "SELL",
-          "entry_time": "2026-06-18 07:15",
-          "exit_time": "2026-06-18 08:30",
-          "entry_price": 2230.12,
-          "exit_price": 2225.38,
-          "sl": 2233.04,
-          "tp": 2225.38,
-          "lots": 0.34,
-          "pnl": 161.16,
-          "r_multiple": 1.62,
-          "exit_reason": "TP",
-          "hour_utc": 7,
+          "entry_time": "2026-06-18 12:00",
+          "exit_time": "2026-06-18 13:15",
+          "entry_price": 2231.48,
+          "exit_price": 2236.38,
+          "sl": 2236.33,
+          "tp": 2223.54,
+          "lots": 0.21,
+          "pnl": -102.9,
+          "r_multiple": -1.01,
+          "exit_reason": "SL",
+          "hour_utc": 12,
           "day_of_week": "Thu",
-          "session": "London",
-          "atr_ratio": 1.09,
+          "session": "Overlap",
+          "atr_ratio": 1.15,
           "volatility_regime": "Normal",
           "entry_reason": "AsianLowBreakout+EMA200"
         },
         {
-          "id": 16,
+          "id": 11,
           "strategy": "session_breakout",
           "direction": "SELL",
           "entry_time": "2026-06-19 08:15",
@@ -1027,7 +902,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "AsianLowBreakout+EMA200"
         },
         {
-          "id": 17,
+          "id": 12,
           "strategy": "session_breakout",
           "direction": "SELL",
           "entry_time": "2026-06-22 08:15",
@@ -1048,28 +923,28 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "AsianLowBreakout+EMA200"
         },
         {
-          "id": 18,
+          "id": 13,
           "strategy": "session_breakout",
           "direction": "SELL",
-          "entry_time": "2026-06-23 07:30",
-          "exit_time": "2026-06-23 08:00",
-          "entry_price": 2197.4,
-          "exit_price": 2200.55,
-          "sl": 2200.5,
-          "tp": 2192.36,
-          "lots": 0.33,
-          "pnl": -103.95,
-          "r_multiple": -1.02,
+          "entry_time": "2026-06-23 12:15",
+          "exit_time": "2026-06-23 16:15",
+          "entry_price": 2198.41,
+          "exit_price": 2204.21,
+          "sl": 2204.16,
+          "tp": 2188.96,
+          "lots": 0.17,
+          "pnl": -98.6,
+          "r_multiple": -1.01,
           "exit_reason": "SL",
-          "hour_utc": 7,
+          "hour_utc": 12,
           "day_of_week": "Tue",
-          "session": "London",
-          "atr_ratio": 1.14,
+          "session": "Overlap",
+          "atr_ratio": 1.29,
           "volatility_regime": "Normal",
           "entry_reason": "AsianLowBreakout+EMA200"
         },
         {
-          "id": 19,
+          "id": 14,
           "strategy": "session_breakout",
           "direction": "SELL",
           "entry_time": "2026-06-24 12:30",
@@ -1090,28 +965,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "AsianLowBreakout+EMA200"
         },
         {
-          "id": 20,
-          "strategy": "session_breakout",
-          "direction": "BUY",
-          "entry_time": "2026-06-24 14:00",
-          "exit_time": "2026-06-24 15:30",
-          "entry_price": 2207.96,
-          "exit_price": 2200.61,
-          "sl": 2200.66,
-          "tp": 2220.0,
-          "lots": 0.13,
-          "pnl": -95.55,
-          "r_multiple": -1.01,
-          "exit_reason": "SL",
-          "hour_utc": 14,
-          "day_of_week": "Wed",
-          "session": "Overlap",
-          "atr_ratio": 1.39,
-          "volatility_regime": "High",
-          "entry_reason": "AsianHighBreakout+EMA200"
-        },
-        {
-          "id": 21,
+          "id": 15,
           "strategy": "session_breakout",
           "direction": "BUY",
           "entry_time": "2026-06-25 08:00",
@@ -1132,70 +986,28 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "AsianHighBreakout+EMA200"
         },
         {
-          "id": 22,
-          "strategy": "session_breakout",
-          "direction": "BUY",
-          "entry_time": "2026-06-26 07:45",
-          "exit_time": "2026-06-26 08:45",
-          "entry_price": 2224.46,
-          "exit_price": 2220.93,
-          "sl": 2220.98,
-          "tp": 2230.13,
-          "lots": 0.29,
-          "pnl": -102.37,
-          "r_multiple": -1.01,
-          "exit_reason": "SL",
-          "hour_utc": 7,
-          "day_of_week": "Fri",
-          "session": "London",
-          "atr_ratio": 1.29,
-          "volatility_regime": "Normal",
-          "entry_reason": "AsianHighBreakout+EMA200"
-        },
-        {
-          "id": 23,
-          "strategy": "session_breakout",
-          "direction": "BUY",
-          "entry_time": "2026-06-29 07:15",
-          "exit_time": "2026-06-29 08:00",
-          "entry_price": 2220.67,
-          "exit_price": 2225.41,
-          "sl": 2217.75,
-          "tp": 2225.41,
-          "lots": 0.34,
-          "pnl": 161.16,
-          "r_multiple": 1.62,
-          "exit_reason": "TP",
-          "hour_utc": 7,
-          "day_of_week": "Mon",
-          "session": "London",
-          "atr_ratio": 1.05,
-          "volatility_regime": "Normal",
-          "entry_reason": "AsianHighBreakout+EMA200"
-        },
-        {
-          "id": 24,
+          "id": 16,
           "strategy": "session_breakout",
           "direction": "SELL",
-          "entry_time": "2026-06-30 07:30",
-          "exit_time": "2026-06-30 10:15",
-          "entry_price": 2215.51,
-          "exit_price": 2219.01,
-          "sl": 2218.96,
-          "tp": 2209.89,
-          "lots": 0.29,
-          "pnl": -101.5,
+          "entry_time": "2026-06-30 08:45",
+          "exit_time": "2026-06-30 10:45",
+          "entry_price": 2216.87,
+          "exit_price": 2220.5,
+          "sl": 2220.45,
+          "tp": 2211.03,
+          "lots": 0.28,
+          "pnl": -101.64,
           "r_multiple": -1.01,
           "exit_reason": "SL",
-          "hour_utc": 7,
+          "hour_utc": 8,
           "day_of_week": "Tue",
           "session": "London",
-          "atr_ratio": 1.14,
+          "atr_ratio": 1.16,
           "volatility_regime": "Normal",
           "entry_reason": "AsianLowBreakout+EMA200"
         },
         {
-          "id": 25,
+          "id": 17,
           "strategy": "session_breakout",
           "direction": "BUY",
           "entry_time": "2026-07-01 09:00",
@@ -1216,91 +1028,49 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "AsianHighBreakout+EMA200"
         },
         {
-          "id": 26,
+          "id": 18,
           "strategy": "session_breakout",
           "direction": "SELL",
-          "entry_time": "2026-07-01 14:45",
-          "exit_time": "2026-07-02 12:30",
-          "entry_price": 2222.83,
-          "exit_price": 2228.97,
-          "sl": 2228.92,
-          "tp": 2212.82,
-          "lots": 0.16,
-          "pnl": -98.24,
+          "entry_time": "2026-07-02 11:00",
+          "exit_time": "2026-07-02 11:30",
+          "entry_price": 2218.91,
+          "exit_price": 2223.39,
+          "sl": 2223.34,
+          "tp": 2211.66,
+          "lots": 0.23,
+          "pnl": -103.04,
           "r_multiple": -1.01,
           "exit_reason": "SL",
-          "hour_utc": 14,
-          "day_of_week": "Wed",
-          "session": "Overlap",
-          "atr_ratio": 1.08,
+          "hour_utc": 11,
+          "day_of_week": "Thu",
+          "session": "London",
+          "atr_ratio": 1.24,
           "volatility_regime": "Normal",
           "entry_reason": "AsianLowBreakout+EMA200"
         },
         {
-          "id": 27,
+          "id": 19,
           "strategy": "session_breakout",
           "direction": "BUY",
-          "entry_time": "2026-07-02 12:30",
-          "exit_time": "2026-07-02 14:15",
-          "entry_price": 2230.42,
-          "exit_price": 2222.25,
-          "sl": 2222.3,
-          "tp": 2243.82,
-          "lots": 0.12,
-          "pnl": -98.04,
-          "r_multiple": -1.01,
-          "exit_reason": "SL",
-          "hour_utc": 12,
-          "day_of_week": "Thu",
-          "session": "Overlap",
-          "atr_ratio": 1.89,
-          "volatility_regime": "High",
-          "entry_reason": "AsianHighBreakout+EMA200"
-        },
-        {
-          "id": 28,
-          "strategy": "session_breakout",
-          "direction": "BUY",
-          "entry_time": "2026-07-03 07:15",
-          "exit_time": "2026-07-03 09:00",
-          "entry_price": 2230.74,
-          "exit_price": 2227.15,
-          "sl": 2227.2,
-          "tp": 2236.5,
-          "lots": 0.28,
-          "pnl": -100.52,
-          "r_multiple": -1.01,
-          "exit_reason": "SL",
-          "hour_utc": 7,
+          "entry_time": "2026-07-03 09:15",
+          "exit_time": "2026-07-03 09:45",
+          "entry_price": 2228.43,
+          "exit_price": 2235.03,
+          "sl": 2224.39,
+          "tp": 2235.03,
+          "lots": 0.25,
+          "pnl": 165.0,
+          "r_multiple": 1.63,
+          "exit_reason": "TP",
+          "hour_utc": 9,
           "day_of_week": "Fri",
           "session": "London",
-          "atr_ratio": 1.31,
+          "atr_ratio": 1.28,
           "volatility_regime": "Normal",
           "entry_reason": "AsianHighBreakout+EMA200"
         },
         {
-          "id": 29,
-          "strategy": "session_breakout",
-          "direction": "SELL",
-          "entry_time": "2026-07-03 13:45",
-          "exit_time": "2026-07-03 18:00",
-          "entry_price": 2218.64,
-          "exit_price": 2225.11,
-          "sl": 2225.06,
-          "tp": 2208.07,
-          "lots": 0.15,
-          "pnl": -97.05,
-          "r_multiple": -1.01,
-          "exit_reason": "SL",
-          "hour_utc": 13,
-          "day_of_week": "Fri",
-          "session": "Overlap",
-          "atr_ratio": 1.23,
-          "volatility_regime": "Normal",
-          "entry_reason": "AsianLowBreakout+EMA200"
-        },
-        {
-          "id": 30,
+          "id": 20,
           "strategy": "session_breakout",
           "direction": "BUY",
           "entry_time": "2026-07-06 09:15",
@@ -1309,8 +1079,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2217.61,
           "sl": 2217.66,
           "tp": 2228.15,
-          "lots": 0.24,
-          "pnl": -96.72,
+          "lots": 0.26,
+          "pnl": -104.78,
           "r_multiple": -1.01,
           "exit_reason": "SL",
           "hour_utc": 9,
@@ -1321,7 +1091,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "AsianHighBreakout+EMA200"
         },
         {
-          "id": 31,
+          "id": 21,
           "strategy": "session_breakout",
           "direction": "SELL",
           "entry_time": "2026-07-07 08:30",
@@ -1330,8 +1100,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2228.2,
           "sl": 2228.15,
           "tp": 2218.53,
-          "lots": 0.26,
-          "pnl": -96.46,
+          "lots": 0.28,
+          "pnl": -103.88,
           "r_multiple": -1.01,
           "exit_reason": "SL",
           "hour_utc": 8,
@@ -1342,7 +1112,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "AsianLowBreakout+EMA200"
         },
         {
-          "id": 32,
+          "id": 22,
           "strategy": "session_breakout",
           "direction": "SELL",
           "entry_time": "2026-07-08 08:30",
@@ -1351,8 +1121,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2213.53,
           "sl": 2217.15,
           "tp": 2208.46,
-          "lots": 0.29,
-          "pnl": 8.99,
+          "lots": 0.3,
+          "pnl": 9.3,
           "r_multiple": 0.09,
           "exit_reason": "TrailingSL",
           "hour_utc": 8,
@@ -1363,7 +1133,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "AsianLowBreakout+EMA200"
         },
         {
-          "id": 33,
+          "id": 23,
           "strategy": "session_breakout",
           "direction": "BUY",
           "entry_time": "2026-07-08 11:00",
@@ -1384,7 +1154,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "AsianHighBreakout+EMA200"
         },
         {
-          "id": 34,
+          "id": 24,
           "strategy": "session_breakout",
           "direction": "SELL",
           "entry_time": "2026-07-09 12:15",
@@ -1393,8 +1163,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2211.15,
           "sl": 2211.1,
           "tp": 2200.03,
-          "lots": 0.22,
-          "pnl": -93.5,
+          "lots": 0.24,
+          "pnl": -102.0,
           "r_multiple": -1.01,
           "exit_reason": "SL",
           "hour_utc": 12,
@@ -1405,46 +1175,172 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "AsianLowBreakout+EMA200"
         },
         {
-          "id": 35,
+          "id": 25,
           "strategy": "session_breakout",
           "direction": "SELL",
-          "entry_time": "2026-07-10 07:00",
-          "exit_time": "2026-07-10 07:30",
-          "entry_price": 2196.28,
-          "exit_price": 2198.99,
-          "sl": 2198.94,
-          "tp": 2191.97,
-          "lots": 0.35,
-          "pnl": -94.85,
+          "entry_time": "2026-07-13 08:15",
+          "exit_time": "2026-07-13 09:00",
+          "entry_price": 2202.55,
+          "exit_price": 2205.75,
+          "sl": 2205.7,
+          "tp": 2197.43,
+          "lots": 0.31,
+          "pnl": -99.2,
           "r_multiple": -1.02,
           "exit_reason": "SL",
-          "hour_utc": 7,
-          "day_of_week": "Fri",
+          "hour_utc": 8,
+          "day_of_week": "Mon",
           "session": "London",
-          "atr_ratio": 1.06,
+          "atr_ratio": 1.14,
           "volatility_regime": "Normal",
           "entry_reason": "AsianLowBreakout+EMA200"
         },
         {
-          "id": 36,
+          "id": 26,
           "strategy": "session_breakout",
           "direction": "SELL",
-          "entry_time": "2026-07-13 07:30",
-          "exit_time": "2026-07-13 09:00",
-          "entry_price": 2201.96,
-          "exit_price": 2205.0,
-          "sl": 2204.95,
-          "tp": 2197.12,
-          "lots": 0.31,
-          "pnl": -94.24,
-          "r_multiple": -1.02,
-          "exit_reason": "SL",
-          "hour_utc": 7,
-          "day_of_week": "Mon",
+          "entry_time": "2026-07-14 10:45",
+          "exit_time": "2026-07-14 12:00",
+          "entry_price": 2199.16,
+          "exit_price": 2191.28,
+          "sl": 2203.97,
+          "tp": 2191.28,
+          "lots": 0.2,
+          "pnl": 157.6,
+          "r_multiple": 1.64,
+          "exit_reason": "TP",
+          "hour_utc": 10,
+          "day_of_week": "Tue",
           "session": "London",
-          "atr_ratio": 1.09,
+          "atr_ratio": 1.17,
           "volatility_regime": "Normal",
           "entry_reason": "AsianLowBreakout+EMA200"
+        },
+        {
+          "id": 27,
+          "strategy": "session_breakout",
+          "direction": "BUY",
+          "entry_time": "2026-07-15 11:15",
+          "exit_time": "2026-07-15 12:00",
+          "entry_price": 2210.75,
+          "exit_price": 2205.92,
+          "sl": 2205.97,
+          "tp": 2218.58,
+          "lots": 0.21,
+          "pnl": -101.43,
+          "r_multiple": -1.01,
+          "exit_reason": "SL",
+          "hour_utc": 11,
+          "day_of_week": "Wed",
+          "session": "London",
+          "atr_ratio": 1.39,
+          "volatility_regime": "High",
+          "entry_reason": "AsianHighBreakout+EMA200"
+        },
+        {
+          "id": 28,
+          "strategy": "session_breakout",
+          "direction": "BUY",
+          "entry_time": "2026-07-16 09:15",
+          "exit_time": "2026-07-16 12:15",
+          "entry_price": 2205.94,
+          "exit_price": 2202.16,
+          "sl": 2202.21,
+          "tp": 2212.03,
+          "lots": 0.26,
+          "pnl": -98.28,
+          "r_multiple": -1.01,
+          "exit_reason": "SL",
+          "hour_utc": 9,
+          "day_of_week": "Thu",
+          "session": "London",
+          "atr_ratio": 1.24,
+          "volatility_regime": "Normal",
+          "entry_reason": "AsianHighBreakout+EMA200"
+        },
+        {
+          "id": 29,
+          "strategy": "session_breakout",
+          "direction": "SELL",
+          "entry_time": "2026-07-17 10:15",
+          "exit_time": "2026-07-17 11:00",
+          "entry_price": 2168.34,
+          "exit_price": 2172.13,
+          "sl": 2172.08,
+          "tp": 2162.24,
+          "lots": 0.26,
+          "pnl": -98.54,
+          "r_multiple": -1.01,
+          "exit_reason": "SL",
+          "hour_utc": 10,
+          "day_of_week": "Fri",
+          "session": "London",
+          "atr_ratio": 1.23,
+          "volatility_regime": "Normal",
+          "entry_reason": "AsianLowBreakout+EMA200"
+        },
+        {
+          "id": 30,
+          "strategy": "session_breakout",
+          "direction": "SELL",
+          "entry_time": "2026-07-20 09:30",
+          "exit_time": "2026-07-20 09:45",
+          "entry_price": 2175.59,
+          "exit_price": 2179.92,
+          "sl": 2179.87,
+          "tp": 2168.59,
+          "lots": 0.22,
+          "pnl": -95.26,
+          "r_multiple": -1.01,
+          "exit_reason": "SL",
+          "hour_utc": 9,
+          "day_of_week": "Mon",
+          "session": "London",
+          "atr_ratio": 1.39,
+          "volatility_regime": "High",
+          "entry_reason": "AsianLowBreakout+EMA200"
+        },
+        {
+          "id": 31,
+          "strategy": "session_breakout",
+          "direction": "BUY",
+          "entry_time": "2026-07-20 11:00",
+          "exit_time": "2026-07-20 11:45",
+          "entry_price": 2186.03,
+          "exit_price": 2181.35,
+          "sl": 2181.4,
+          "tp": 2193.61,
+          "lots": 0.2,
+          "pnl": -93.6,
+          "r_multiple": -1.01,
+          "exit_reason": "SL",
+          "hour_utc": 11,
+          "day_of_week": "Mon",
+          "session": "London",
+          "atr_ratio": 1.26,
+          "volatility_regime": "Normal",
+          "entry_reason": "AsianHighBreakout+EMA200"
+        },
+        {
+          "id": 32,
+          "strategy": "session_breakout",
+          "direction": "BUY",
+          "entry_time": "2026-07-21 09:15",
+          "exit_time": "2026-07-21 11:00",
+          "entry_price": 2211.34,
+          "exit_price": 2206.87,
+          "sl": 2206.92,
+          "tp": 2218.57,
+          "lots": 0.21,
+          "pnl": -93.87,
+          "r_multiple": -1.01,
+          "exit_reason": "SL",
+          "hour_utc": 9,
+          "day_of_week": "Tue",
+          "session": "London",
+          "atr_ratio": 1.51,
+          "volatility_regime": "High",
+          "entry_reason": "AsianHighBreakout+EMA200"
         }
       ]
     },
@@ -1454,24 +1350,24 @@ window.BACKTEST_RESULTS = {
       "name_ar": "تتبع الاتجاه والارتداد (EMA + RSI)",
       "description_ar": "يدخل مع الاتجاه العام (EMA50 فوق/تحت EMA200) بعد ارتداد مؤشر RSI عن مناطق التشبع مع وقف متحرك ATR.",
       "kpis": {
-        "net_profit": -687.33,
-        "return_pct": -6.87,
-        "final_balance": 9312.67,
-        "total_trades": 70,
+        "net_profit": -572.01,
+        "return_pct": -5.72,
+        "final_balance": 9427.99,
+        "total_trades": 69,
         "wins": 29,
-        "losses": 41,
-        "win_rate": 41.4,
-        "profit_factor": 0.82,
-        "expectancy_r": -0.1,
-        "avg_win": 111.48,
-        "avg_loss": -95.62,
-        "gross_profit": 3232.98,
-        "gross_loss": 3920.31,
-        "max_drawdown_pct": 10.29,
-        "max_drawdown_usd": 1067.74,
+        "losses": 40,
+        "win_rate": 42.0,
+        "profit_factor": 0.85,
+        "expectancy_r": -0.08,
+        "avg_win": 112.53,
+        "avg_loss": -95.89,
+        "gross_profit": 3263.49,
+        "gross_loss": 3835.5,
+        "max_drawdown_pct": 10.27,
+        "max_drawdown_usd": 1079.24,
         "max_consecutive_losses": 5,
-        "sharpe_ratio": -0.7,
-        "skipped_news_spikes": 0,
+        "sharpe_ratio": -0.59,
+        "skipped_news_spikes": 1,
         "skipped_daily_limit": 21
       },
       "by_hour": [
@@ -1490,7 +1386,7 @@ window.BACKTEST_RESULTS = {
           "wins": 2,
           "losses": 2,
           "win_rate": 50.0,
-          "pnl": -28.96,
+          "pnl": -32.15,
           "avg_r": -0.06,
           "hour": 1,
           "key": "01:00"
@@ -1520,7 +1416,7 @@ window.BACKTEST_RESULTS = {
           "wins": 2,
           "losses": 1,
           "win_rate": 66.7,
-          "pnl": 206.69,
+          "pnl": 214.89,
           "avg_r": 0.74,
           "hour": 4,
           "key": "04:00"
@@ -1540,7 +1436,7 @@ window.BACKTEST_RESULTS = {
           "wins": 3,
           "losses": 2,
           "win_rate": 60.0,
-          "pnl": 273.64,
+          "pnl": 268.04,
           "avg_r": 0.56,
           "hour": 6,
           "key": "06:00"
@@ -1550,7 +1446,7 @@ window.BACKTEST_RESULTS = {
           "wins": 2,
           "losses": 2,
           "win_rate": 50.0,
-          "pnl": 112.63,
+          "pnl": 109.87,
           "avg_r": 0.3,
           "hour": 7,
           "key": "07:00"
@@ -1570,7 +1466,7 @@ window.BACKTEST_RESULTS = {
           "wins": 2,
           "losses": 2,
           "win_rate": 50.0,
-          "pnl": -0.98,
+          "pnl": 5.82,
           "avg_r": -0.01,
           "hour": 9,
           "key": "09:00"
@@ -1606,12 +1502,12 @@ window.BACKTEST_RESULTS = {
           "key": "12:00"
         },
         {
-          "trades": 3,
+          "trades": 2,
           "wins": 1,
-          "losses": 2,
-          "win_rate": 33.3,
-          "pnl": -40.93,
-          "avg_r": -0.13,
+          "losses": 1,
+          "win_rate": 50.0,
+          "pnl": 55.43,
+          "avg_r": 0.31,
           "hour": 13,
           "key": "13:00"
         },
@@ -1640,7 +1536,7 @@ window.BACKTEST_RESULTS = {
           "wins": 2,
           "losses": 3,
           "win_rate": 40.0,
-          "pnl": -114.54,
+          "pnl": -105.11,
           "avg_r": -0.24,
           "hour": 16,
           "key": "16:00"
@@ -1650,7 +1546,7 @@ window.BACKTEST_RESULTS = {
           "wins": 2,
           "losses": 2,
           "win_rate": 50.0,
-          "pnl": -169.25,
+          "pnl": -169.2,
           "avg_r": -0.44,
           "hour": 17,
           "key": "17:00"
@@ -1710,7 +1606,7 @@ window.BACKTEST_RESULTS = {
           "wins": 1,
           "losses": 2,
           "win_rate": 33.3,
-          "pnl": -41.62,
+          "pnl": -35.59,
           "avg_r": -0.13,
           "hour": 23,
           "key": "23:00"
@@ -1722,7 +1618,7 @@ window.BACKTEST_RESULTS = {
           "wins": 10,
           "losses": 12,
           "win_rate": 45.5,
-          "pnl": 209.8,
+          "pnl": 209.21,
           "avg_r": 0.1,
           "key": "Asian"
         },
@@ -1731,17 +1627,17 @@ window.BACKTEST_RESULTS = {
           "wins": 7,
           "losses": 9,
           "win_rate": 43.8,
-          "pnl": 79.32,
+          "pnl": 83.36,
           "avg_r": 0.06,
           "key": "London"
         },
         {
-          "trades": 18,
+          "trades": 17,
           "wins": 6,
-          "losses": 12,
-          "win_rate": 33.3,
-          "pnl": -633.78,
-          "avg_r": -0.36,
+          "losses": 11,
+          "win_rate": 35.3,
+          "pnl": -527.99,
+          "avg_r": -0.32,
           "key": "Overlap"
         },
         {
@@ -1749,7 +1645,7 @@ window.BACKTEST_RESULTS = {
           "wins": 5,
           "losses": 4,
           "win_rate": 55.6,
-          "pnl": -101.23,
+          "pnl": -101.18,
           "avg_r": -0.12,
           "key": "NewYork"
         },
@@ -1758,7 +1654,7 @@ window.BACKTEST_RESULTS = {
           "wins": 1,
           "losses": 4,
           "win_rate": 20.0,
-          "pnl": -241.44,
+          "pnl": -235.41,
           "avg_r": -0.48,
           "key": "Rollover"
         }
@@ -1769,7 +1665,7 @@ window.BACKTEST_RESULTS = {
           "wins": 4,
           "losses": 5,
           "win_rate": 44.4,
-          "pnl": -16.92,
+          "pnl": -12.99,
           "avg_r": -0.02,
           "key": "Mon"
         },
@@ -1778,7 +1674,7 @@ window.BACKTEST_RESULTS = {
           "wins": 7,
           "losses": 5,
           "win_rate": 58.3,
-          "pnl": 381.54,
+          "pnl": 392.45,
           "avg_r": 0.34,
           "key": "Tue"
         },
@@ -1787,7 +1683,7 @@ window.BACKTEST_RESULTS = {
           "wins": 7,
           "losses": 11,
           "win_rate": 38.9,
-          "pnl": -164.44,
+          "pnl": -157.64,
           "avg_r": -0.08,
           "key": "Wed"
         },
@@ -1796,17 +1692,17 @@ window.BACKTEST_RESULTS = {
           "wins": 6,
           "losses": 11,
           "win_rate": 35.3,
-          "pnl": -665.4,
+          "pnl": -668.16,
           "avg_r": -0.4,
           "key": "Thu"
         },
         {
-          "trades": 14,
+          "trades": 13,
           "wins": 5,
-          "losses": 9,
-          "win_rate": 35.7,
-          "pnl": -222.11,
-          "avg_r": -0.16,
+          "losses": 8,
+          "win_rate": 38.5,
+          "pnl": -125.67,
+          "avg_r": -0.1,
           "key": "Fri"
         }
       ],
@@ -1816,7 +1712,7 @@ window.BACKTEST_RESULTS = {
           "wins": 1,
           "losses": 1,
           "win_rate": 50.0,
-          "pnl": 58.5,
+          "pnl": 64.53,
           "avg_r": 0.3,
           "key": "Low"
         },
@@ -1825,17 +1721,17 @@ window.BACKTEST_RESULTS = {
           "wins": 25,
           "losses": 38,
           "win_rate": 39.7,
-          "pnl": -1011.94,
+          "pnl": -1005.81,
           "avg_r": -0.16,
           "key": "Normal"
         },
         {
-          "trades": 5,
+          "trades": 4,
           "wins": 3,
-          "losses": 2,
-          "win_rate": 60.0,
-          "pnl": 266.11,
-          "avg_r": 0.58,
+          "losses": 1,
+          "win_rate": 75.0,
+          "pnl": 369.27,
+          "avg_r": 0.97,
           "key": "High"
         },
         {
@@ -1854,27 +1750,27 @@ window.BACKTEST_RESULTS = {
           "wins": 7,
           "losses": 16,
           "win_rate": 30.4,
-          "pnl": -782.22,
+          "pnl": -790.96,
           "avg_r": -0.35,
           "key": "BUY"
         },
         {
-          "trades": 47,
+          "trades": 46,
           "wins": 22,
-          "losses": 25,
-          "win_rate": 46.8,
-          "pnl": 94.89,
-          "avg_r": 0.03,
+          "losses": 24,
+          "win_rate": 47.8,
+          "pnl": 218.95,
+          "avg_r": 0.05,
           "key": "SELL"
         }
       ],
       "by_exit_reason": [
         {
-          "trades": 40,
+          "trades": 39,
           "wins": 0,
-          "losses": 40,
+          "losses": 39,
           "win_rate": 0.0,
-          "pnl": -3920.0,
+          "pnl": -3835.19,
           "avg_r": -1.01,
           "key": "SL"
         },
@@ -1883,7 +1779,7 @@ window.BACKTEST_RESULTS = {
           "wins": 19,
           "losses": 0,
           "win_rate": 100.0,
-          "pnl": 2956.48,
+          "pnl": 2986.94,
           "avg_r": 1.63,
           "key": "TP"
         },
@@ -1892,7 +1788,7 @@ window.BACKTEST_RESULTS = {
           "wins": 10,
           "losses": 1,
           "win_rate": 90.9,
-          "pnl": 276.19,
+          "pnl": 276.24,
           "avg_r": 0.26,
           "key": "TrailingSL"
         }
@@ -2024,248 +1920,243 @@ window.BACKTEST_RESULTS = {
           "drawdown_pct": 3.27
         },
         {
-          "time": "2026-06-12 14:15",
-          "equity": 9675.92,
+          "time": "2026-06-15 03:15",
+          "equity": 9675.8,
           "drawdown_pct": 4.22
         },
         {
-          "time": "2026-06-15 03:15",
-          "equity": 9579.44,
-          "drawdown_pct": 5.18
-        },
-        {
           "time": "2026-06-15 07:00",
-          "equity": 9730.76,
-          "drawdown_pct": 3.68
+          "equity": 9831.0,
+          "drawdown_pct": 2.69
         },
         {
           "time": "2026-06-15 20:15",
-          "equity": 9636.44,
-          "drawdown_pct": 4.61
+          "equity": 9736.68,
+          "drawdown_pct": 3.62
         },
         {
           "time": "2026-06-15 22:30",
-          "equity": 9540.87,
-          "drawdown_pct": 5.56
+          "equity": 9641.11,
+          "drawdown_pct": 4.57
         },
         {
           "time": "2026-06-16 06:15",
-          "equity": 9692.07,
-          "drawdown_pct": 4.06
+          "equity": 9796.63,
+          "drawdown_pct": 3.03
         },
         {
           "time": "2026-06-16 13:45",
-          "equity": 9595.87,
-          "drawdown_pct": 5.02
+          "equity": 9700.43,
+          "drawdown_pct": 3.98
         },
         {
           "time": "2026-06-16 14:45",
-          "equity": 9746.66,
-          "drawdown_pct": 3.52
-        },
-        {
-          "time": "2026-06-16 17:45",
-          "equity": 9897.54,
-          "drawdown_pct": 2.03
-        },
-        {
-          "time": "2026-06-17 11:45",
-          "equity": 10053.94,
-          "drawdown_pct": 0.48
-        },
-        {
-          "time": "2026-06-18 00:15",
-          "equity": 9952.02,
-          "drawdown_pct": 1.49
-        },
-        {
-          "time": "2026-06-18 06:30",
-          "equity": 9852.26,
-          "drawdown_pct": 2.48
-        },
-        {
-          "time": "2026-06-18 07:15",
-          "equity": 10009.46,
-          "drawdown_pct": 0.92
-        },
-        {
-          "time": "2026-06-18 13:15",
-          "equity": 9911.46,
-          "drawdown_pct": 1.89
-        },
-        {
-          "time": "2026-06-18 16:00",
-          "equity": 9947.01,
-          "drawdown_pct": 1.54
-        },
-        {
-          "time": "2026-06-19 02:45",
-          "equity": 9850.71,
+          "equity": 9851.22,
           "drawdown_pct": 2.49
         },
         {
+          "time": "2026-06-16 17:45",
+          "equity": 10011.53,
+          "drawdown_pct": 0.9
+        },
+        {
+          "time": "2026-06-17 11:45",
+          "equity": 10174.73,
+          "drawdown_pct": 0.0
+        },
+        {
+          "time": "2026-06-18 00:15",
+          "equity": 10072.81,
+          "drawdown_pct": 1.0
+        },
+        {
+          "time": "2026-06-18 06:30",
+          "equity": 9973.05,
+          "drawdown_pct": 1.98
+        },
+        {
+          "time": "2026-06-18 07:15",
+          "equity": 10130.25,
+          "drawdown_pct": 0.44
+        },
+        {
+          "time": "2026-06-18 13:15",
+          "equity": 10032.25,
+          "drawdown_pct": 1.4
+        },
+        {
+          "time": "2026-06-18 16:00",
+          "equity": 10067.8,
+          "drawdown_pct": 1.05
+        },
+        {
+          "time": "2026-06-19 02:45",
+          "equity": 9971.5,
+          "drawdown_pct": 2.0
+        },
+        {
           "time": "2026-06-19 05:45",
-          "equity": 9751.31,
-          "drawdown_pct": 3.48
+          "equity": 9872.1,
+          "drawdown_pct": 2.97
         },
         {
           "time": "2026-06-19 08:00",
-          "equity": 9908.56,
-          "drawdown_pct": 1.92
+          "equity": 10029.35,
+          "drawdown_pct": 1.43
         },
         {
           "time": "2026-06-22 03:45",
-          "equity": 10065.34,
-          "drawdown_pct": 0.37
+          "equity": 10192.16,
+          "drawdown_pct": 0.0
         },
         {
           "time": "2026-06-23 08:00",
-          "equity": 10099.36,
-          "drawdown_pct": 0.03
+          "equity": 10226.18,
+          "drawdown_pct": 0.0
         },
         {
           "time": "2026-06-23 09:15",
-          "equity": 9997.61,
-          "drawdown_pct": 1.04
+          "equity": 10124.43,
+          "drawdown_pct": 0.99
         },
         {
           "time": "2026-06-23 11:15",
-          "equity": 10157.42,
+          "equity": 10284.24,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-06-23 23:15",
-          "equity": 10216.97,
+          "equity": 10343.79,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-06-24 07:15",
-          "equity": 10380.41,
+          "equity": 10507.23,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-06-24 11:30",
-          "equity": 10275.91,
-          "drawdown_pct": 1.01
+          "equity": 10402.73,
+          "drawdown_pct": 0.99
         },
         {
           "time": "2026-06-24 12:30",
-          "equity": 10174.69,
-          "drawdown_pct": 1.98
+          "equity": 10301.51,
+          "drawdown_pct": 1.96
         },
         {
           "time": "2026-06-24 17:00",
-          "equity": 10334.43,
+          "equity": 10461.25,
           "drawdown_pct": 0.44
         },
         {
           "time": "2026-06-25 04:30",
-          "equity": 10350.96,
+          "equity": 10477.78,
           "drawdown_pct": 0.28
         },
         {
           "time": "2026-06-25 07:15",
-          "equity": 10246.41,
-          "drawdown_pct": 1.29
+          "equity": 10373.23,
+          "drawdown_pct": 1.28
         },
         {
           "time": "2026-06-25 08:00",
-          "equity": 10144.29,
+          "equity": 10268.35,
           "drawdown_pct": 2.27
         },
         {
           "time": "2026-06-25 23:15",
-          "equity": 10043.01,
-          "drawdown_pct": 3.25
+          "equity": 10167.07,
+          "drawdown_pct": 3.24
         },
         {
           "time": "2026-06-26 05:45",
-          "equity": 9944.12,
-          "drawdown_pct": 4.2
+          "equity": 10064.99,
+          "drawdown_pct": 4.21
         },
         {
           "time": "2026-06-26 07:00",
-          "equity": 9844.76,
-          "drawdown_pct": 5.16
+          "equity": 9962.87,
+          "drawdown_pct": 5.18
         },
         {
           "time": "2026-06-26 07:45",
-          "equity": 10001.88,
-          "drawdown_pct": 3.65
+          "equity": 10119.99,
+          "drawdown_pct": 3.69
         },
         {
           "time": "2026-06-26 11:00",
-          "equity": 9902.25,
-          "drawdown_pct": 4.61
+          "equity": 10020.36,
+          "drawdown_pct": 4.63
         },
         {
           "time": "2026-06-26 13:00",
-          "equity": 9803.65,
-          "drawdown_pct": 5.56
+          "equity": 9921.76,
+          "drawdown_pct": 5.57
         },
         {
           "time": "2026-06-26 18:45",
-          "equity": 9707.95,
+          "equity": 9826.06,
           "drawdown_pct": 6.48
         },
         {
           "time": "2026-06-30 02:45",
-          "equity": 9708.6,
-          "drawdown_pct": 6.47
+          "equity": 9826.76,
+          "drawdown_pct": 6.48
         },
         {
           "time": "2026-06-30 07:15",
-          "equity": 9612.04,
-          "drawdown_pct": 7.4
+          "equity": 9727.36,
+          "drawdown_pct": 7.42
         },
         {
           "time": "2026-06-30 09:15",
-          "equity": 9515.44,
-          "drawdown_pct": 8.33
+          "equity": 9630.76,
+          "drawdown_pct": 8.34
         },
         {
           "time": "2026-06-30 14:45",
-          "equity": 9422.48,
+          "equity": 9537.8,
           "drawdown_pct": 9.23
         },
         {
           "time": "2026-07-01 05:00",
-          "equity": 9574.16,
-          "drawdown_pct": 7.77
+          "equity": 9689.48,
+          "drawdown_pct": 7.78
         },
         {
           "time": "2026-07-01 16:00",
-          "equity": 9478.8,
+          "equity": 9594.12,
           "drawdown_pct": 8.69
         },
         {
           "time": "2026-07-02 02:15",
-          "equity": 9500.9,
-          "drawdown_pct": 8.47
+          "equity": 9616.22,
+          "drawdown_pct": 8.48
         },
         {
           "time": "2026-07-02 07:15",
-          "equity": 9405.07,
-          "drawdown_pct": 9.4
+          "equity": 9520.39,
+          "drawdown_pct": 9.39
         },
         {
           "time": "2026-07-02 12:30",
-          "equity": 9312.67,
-          "drawdown_pct": 10.29
+          "equity": 9427.99,
+          "drawdown_pct": 10.27
         }
       ],
       "diagnosis": [
         {
           "severity": "high",
           "title": "تم إيقاف البوت بسبب حد أقصى للتراجع (Max Drawdown)",
-          "detail": "وصل التراجع إلى 10.29% وتم تفعيل قاطع الحماية.",
+          "detail": "وصل التراجع إلى 10.27% وتم تفعيل قاطع الحماية.",
           "recommendation": "خفّض نسبة المخاطرة بالصفقة أو أضف فلاتر للجلسات وأوقات الأخبار قبل إعادة الاختبار."
         },
         {
           "severity": "high",
           "title": "أضعف جلسة تداول: Overlap",
-          "detail": "خسارة -633.78$ خلال 18 صفقات (نسبة نجاح 33.3%).",
-          "recommendation": "جرّب إيقاف التداول خلال جلسة Overlap والتركيز على جلسة Asian (209.80$)."
+          "detail": "خسارة -527.99$ خلال 17 صفقات (نسبة نجاح 35.3%).",
+          "recommendation": "جرّب إيقاف التداول خلال جلسة Overlap والتركيز على جلسة Asian (209.21$)."
         },
         {
           "severity": "medium",
@@ -2276,18 +2167,18 @@ window.BACKTEST_RESULTS = {
         {
           "severity": "medium",
           "title": "أضعف يوم تداول: Thu",
-          "detail": "سجل 17 صفقات بصافي -665.40$ (نجاح 35.3%).",
+          "detail": "سجل 17 صفقات بصافي -668.16$ (نجاح 35.3%).",
           "recommendation": "راجع صفقات يوم Thu للتأكد من عدم تزامنها مع أخبار أسبوعية قوية."
         },
         {
           "severity": "medium",
           "title": "ضعف في صفقات الشراء (BUY)",
-          "detail": "البيع حقق 94.89$ (46.8%) بينما الشراء خسر -782.22$ (30.4%).",
+          "detail": "البيع حقق 218.95$ (47.8%) بينما الشراء خسر -790.96$ (30.4%).",
           "recommendation": "أضف فلتر اتجاه أقوى (فريم أعلى H1/H4) قبل السماح بصفقات الشراء."
         },
         {
           "severity": "high",
-          "title": "معامل الربح أقل من 1.0 (0.82)",
+          "title": "معامل الربح أقل من 1.0 (0.85)",
           "detail": "الاستراتيجية خاسرة إجمالاً بالنسخة الحالية ولا تصلح للتشغيل الحقيقي.",
           "recommendation": "عدّل نسبة الهدف/الوقف (TP/SL) أو أضف الفلاتر الموصى بها أعلاه وأعد الاختبار."
         }
@@ -2801,27 +2692,6 @@ window.BACKTEST_RESULTS = {
           "id": 25,
           "strategy": "trend_pullback",
           "direction": "SELL",
-          "entry_time": "2026-06-12 13:30",
-          "exit_time": "2026-06-12 14:15",
-          "entry_price": 2272.06,
-          "exit_price": 2280.82,
-          "sl": 2280.77,
-          "tp": 2257.68,
-          "lots": 0.11,
-          "pnl": -96.36,
-          "r_multiple": -1.01,
-          "exit_reason": "SL",
-          "hour_utc": 13,
-          "day_of_week": "Fri",
-          "session": "Overlap",
-          "atr_ratio": 1.88,
-          "volatility_regime": "High",
-          "entry_reason": "Downtrend+RSIPullback"
-        },
-        {
-          "id": 26,
-          "strategy": "trend_pullback",
-          "direction": "SELL",
           "entry_time": "2026-06-12 23:15",
           "exit_time": "2026-06-15 03:15",
           "entry_price": 2272.0,
@@ -2840,7 +2710,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 27,
+          "id": 26,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-15 04:45",
@@ -2849,8 +2719,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2270.85,
           "sl": 2277.14,
           "tp": 2270.85,
-          "lots": 0.39,
-          "pnl": 151.32,
+          "lots": 0.4,
+          "pnl": 155.2,
           "r_multiple": 1.61,
           "exit_reason": "TP",
           "hour_utc": 4,
@@ -2861,7 +2731,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 28,
+          "id": 27,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-15 19:30",
@@ -2882,7 +2752,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 29,
+          "id": 28,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-15 20:45",
@@ -2903,7 +2773,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 30,
+          "id": 29,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-16 04:15",
@@ -2912,8 +2782,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2252.14,
           "sl": 2259.13,
           "tp": 2252.14,
-          "lots": 0.35,
-          "pnl": 151.2,
+          "lots": 0.36,
+          "pnl": 155.52,
           "r_multiple": 1.62,
           "exit_reason": "TP",
           "hour_utc": 4,
@@ -2924,7 +2794,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 31,
+          "id": 30,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-16 12:45",
@@ -2945,7 +2815,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 32,
+          "id": 31,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-16 13:45",
@@ -2966,7 +2836,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 33,
+          "id": 32,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-16 16:00",
@@ -2975,8 +2845,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2258.05,
           "sl": 2273.22,
           "tp": 2258.05,
-          "lots": 0.16,
-          "pnl": 150.88,
+          "lots": 0.17,
+          "pnl": 160.31,
           "r_multiple": 1.64,
           "exit_reason": "TP",
           "hour_utc": 16,
@@ -2987,7 +2857,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 34,
+          "id": 33,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-17 09:00",
@@ -2996,8 +2866,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2246.93,
           "sl": 2257.89,
           "tp": 2246.93,
-          "lots": 0.23,
-          "pnl": 156.4,
+          "lots": 0.24,
+          "pnl": 163.2,
           "r_multiple": 1.63,
           "exit_reason": "TP",
           "hour_utc": 9,
@@ -3008,7 +2878,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 35,
+          "id": 34,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-17 23:15",
@@ -3029,7 +2899,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 36,
+          "id": 35,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-18 00:45",
@@ -3050,7 +2920,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 37,
+          "id": 36,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-18 06:30",
@@ -3071,7 +2941,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 38,
+          "id": 37,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-18 12:00",
@@ -3092,7 +2962,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 39,
+          "id": 38,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-18 14:00",
@@ -3113,7 +2983,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 40,
+          "id": 39,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-18 17:00",
@@ -3134,7 +3004,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 41,
+          "id": 40,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-19 03:15",
@@ -3155,7 +3025,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 42,
+          "id": 41,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-19 07:15",
@@ -3176,7 +3046,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 43,
+          "id": 42,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-19 23:00",
@@ -3185,8 +3055,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2218.12,
           "sl": 2227.85,
           "tp": 2218.12,
-          "lots": 0.26,
-          "pnl": 156.78,
+          "lots": 0.27,
+          "pnl": 162.81,
           "r_multiple": 1.63,
           "exit_reason": "TP",
           "hour_utc": 23,
@@ -3197,7 +3067,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 44,
+          "id": 43,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-23 00:00",
@@ -3218,7 +3088,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 45,
+          "id": 44,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-23 08:45",
@@ -3239,7 +3109,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 46,
+          "id": 45,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-23 10:45",
@@ -3260,7 +3130,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 47,
+          "id": 46,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-23 18:15",
@@ -3281,7 +3151,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 48,
+          "id": 47,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-24 03:45",
@@ -3302,7 +3172,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 49,
+          "id": 48,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-24 11:00",
@@ -3323,7 +3193,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 50,
+          "id": 49,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-24 12:00",
@@ -3344,7 +3214,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 51,
+          "id": 50,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-24 14:45",
@@ -3365,7 +3235,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 52,
+          "id": 51,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-25 01:15",
@@ -3386,7 +3256,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 53,
+          "id": 52,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-25 05:00",
@@ -3407,7 +3277,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 54,
+          "id": 53,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-25 07:45",
@@ -3416,8 +3286,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2203.52,
           "sl": 2203.47,
           "tp": 2196.38,
-          "lots": 0.37,
-          "pnl": -102.12,
+          "lots": 0.38,
+          "pnl": -104.88,
           "r_multiple": -1.02,
           "exit_reason": "SL",
           "hour_utc": 7,
@@ -3428,7 +3298,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 55,
+          "id": 54,
           "strategy": "trend_pullback",
           "direction": "BUY",
           "entry_time": "2026-06-25 21:30",
@@ -3449,7 +3319,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Uptrend+RSIPullback"
         },
         {
-          "id": 56,
+          "id": 55,
           "strategy": "trend_pullback",
           "direction": "BUY",
           "entry_time": "2026-06-26 01:00",
@@ -3458,8 +3328,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2216.85,
           "sl": 2216.9,
           "tp": 2225.13,
-          "lots": 0.31,
-          "pnl": -98.89,
+          "lots": 0.32,
+          "pnl": -102.08,
           "r_multiple": -1.02,
           "exit_reason": "SL",
           "hour_utc": 1,
@@ -3470,7 +3340,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Uptrend+RSIPullback"
         },
         {
-          "id": 57,
+          "id": 56,
           "strategy": "trend_pullback",
           "direction": "BUY",
           "entry_time": "2026-06-26 06:00",
@@ -3479,8 +3349,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2215.6,
           "sl": 2215.65,
           "tp": 2222.75,
-          "lots": 0.36,
-          "pnl": -99.36,
+          "lots": 0.37,
+          "pnl": -102.12,
           "r_multiple": -1.02,
           "exit_reason": "SL",
           "hour_utc": 6,
@@ -3491,7 +3361,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Uptrend+RSIPullback"
         },
         {
-          "id": 58,
+          "id": 57,
           "strategy": "trend_pullback",
           "direction": "BUY",
           "entry_time": "2026-06-26 07:15",
@@ -3512,7 +3382,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Uptrend+RSIPullback"
         },
         {
-          "id": 59,
+          "id": 58,
           "strategy": "trend_pullback",
           "direction": "BUY",
           "entry_time": "2026-06-26 09:30",
@@ -3533,7 +3403,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Uptrend+RSIPullback"
         },
         {
-          "id": 60,
+          "id": 59,
           "strategy": "trend_pullback",
           "direction": "BUY",
           "entry_time": "2026-06-26 12:30",
@@ -3554,7 +3424,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Uptrend+RSIPullback"
         },
         {
-          "id": 61,
+          "id": 60,
           "strategy": "trend_pullback",
           "direction": "BUY",
           "entry_time": "2026-06-26 17:45",
@@ -3575,7 +3445,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Uptrend+RSIPullback"
         },
         {
-          "id": 62,
+          "id": 61,
           "strategy": "trend_pullback",
           "direction": "BUY",
           "entry_time": "2026-06-29 17:15",
@@ -3584,8 +3454,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2221.08,
           "sl": 2214.02,
           "tp": 2232.58,
-          "lots": 0.13,
-          "pnl": 0.65,
+          "lots": 0.14,
+          "pnl": 0.7,
           "r_multiple": 0.01,
           "exit_reason": "TrailingSL",
           "hour_utc": 17,
@@ -3596,7 +3466,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Uptrend+RSIPullback"
         },
         {
-          "id": 63,
+          "id": 62,
           "strategy": "trend_pullback",
           "direction": "BUY",
           "entry_time": "2026-06-30 06:15",
@@ -3605,8 +3475,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2217.35,
           "sl": 2217.4,
           "tp": 2224.71,
-          "lots": 0.34,
-          "pnl": -96.56,
+          "lots": 0.35,
+          "pnl": -99.4,
           "r_multiple": -1.02,
           "exit_reason": "SL",
           "hour_utc": 6,
@@ -3617,7 +3487,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Uptrend+RSIPullback"
         },
         {
-          "id": 64,
+          "id": 63,
           "strategy": "trend_pullback",
           "direction": "BUY",
           "entry_time": "2026-06-30 08:30",
@@ -3638,7 +3508,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Uptrend+RSIPullback"
         },
         {
-          "id": 65,
+          "id": 64,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-06-30 14:15",
@@ -3659,7 +3529,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Downtrend+RSIPullback"
         },
         {
-          "id": 66,
+          "id": 65,
           "strategy": "trend_pullback",
           "direction": "BUY",
           "entry_time": "2026-07-01 01:15",
@@ -3680,7 +3550,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Uptrend+RSIPullback"
         },
         {
-          "id": 67,
+          "id": 66,
           "strategy": "trend_pullback",
           "direction": "BUY",
           "entry_time": "2026-07-01 13:00",
@@ -3701,7 +3571,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Uptrend+RSIPullback"
         },
         {
-          "id": 68,
+          "id": 67,
           "strategy": "trend_pullback",
           "direction": "BUY",
           "entry_time": "2026-07-01 17:15",
@@ -3722,7 +3592,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Uptrend+RSIPullback"
         },
         {
-          "id": 69,
+          "id": 68,
           "strategy": "trend_pullback",
           "direction": "BUY",
           "entry_time": "2026-07-02 04:30",
@@ -3743,7 +3613,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "Uptrend+RSIPullback"
         },
         {
-          "id": 70,
+          "id": 69,
           "strategy": "trend_pullback",
           "direction": "SELL",
           "entry_time": "2026-07-02 09:30",
@@ -3771,24 +3641,24 @@ window.BACKTEST_RESULTS = {
       "name_ar": "الارتداد السعري (Bollinger + RSI + ADX)",
       "description_ar": "يستغل التشبعات السعرية خارج البولنجر باند مع تأكيد RSI في الأسواق العرضية فقط (ADX < 28).",
       "kpis": {
-        "net_profit": 4332.9,
-        "return_pct": 43.33,
-        "final_balance": 14332.9,
-        "total_trades": 139,
-        "wins": 77,
-        "losses": 62,
-        "win_rate": 55.4,
-        "profit_factor": 1.6,
-        "expectancy_r": 0.27,
-        "avg_win": 150.75,
-        "avg_loss": -117.34,
-        "gross_profit": 11607.7,
-        "gross_loss": 7274.8,
+        "net_profit": 3950.75,
+        "return_pct": 39.51,
+        "final_balance": 13950.75,
+        "total_trades": 135,
+        "wins": 74,
+        "losses": 61,
+        "win_rate": 54.8,
+        "profit_factor": 1.55,
+        "expectancy_r": 0.26,
+        "avg_win": 149.81,
+        "avg_loss": -116.96,
+        "gross_profit": 11085.59,
+        "gross_loss": 7134.84,
         "max_drawdown_pct": 7.62,
         "max_drawdown_usd": 790.94,
         "max_consecutive_losses": 7,
-        "sharpe_ratio": 2.77,
-        "skipped_news_spikes": 0,
+        "sharpe_ratio": 2.59,
+        "skipped_news_spikes": 5,
         "skipped_daily_limit": 60
       },
       "by_hour": [
@@ -3817,7 +3687,7 @@ window.BACKTEST_RESULTS = {
           "wins": 0,
           "losses": 1,
           "win_rate": 0.0,
-          "pnl": -108.5,
+          "pnl": -111.6,
           "avg_r": -1.02,
           "hour": 2,
           "key": "02:00"
@@ -3837,7 +3707,7 @@ window.BACKTEST_RESULTS = {
           "wins": 2,
           "losses": 1,
           "win_rate": 66.7,
-          "pnl": 211.9,
+          "pnl": 209.21,
           "avg_r": 0.52,
           "hour": 4,
           "key": "04:00"
@@ -3847,7 +3717,7 @@ window.BACKTEST_RESULTS = {
           "wins": 2,
           "losses": 2,
           "win_rate": 50.0,
-          "pnl": 68.67,
+          "pnl": 68.08,
           "avg_r": 0.14,
           "hour": 5,
           "key": "05:00"
@@ -3867,7 +3737,7 @@ window.BACKTEST_RESULTS = {
           "wins": 11,
           "losses": 14,
           "win_rate": 44.0,
-          "pnl": -55.91,
+          "pnl": -59.08,
           "avg_r": 0.0,
           "hour": 7,
           "key": "07:00"
@@ -3877,7 +3747,7 @@ window.BACKTEST_RESULTS = {
           "wins": 10,
           "losses": 11,
           "win_rate": 47.6,
-          "pnl": 215.81,
+          "pnl": 223.81,
           "avg_r": 0.09,
           "hour": 8,
           "key": "08:00"
@@ -3887,7 +3757,7 @@ window.BACKTEST_RESULTS = {
           "wins": 13,
           "losses": 11,
           "win_rate": 54.2,
-          "pnl": 669.18,
+          "pnl": 679.48,
           "avg_r": 0.25,
           "hour": 9,
           "key": "09:00"
@@ -3913,22 +3783,22 @@ window.BACKTEST_RESULTS = {
           "key": "11:00"
         },
         {
-          "trades": 16,
-          "wins": 9,
-          "losses": 7,
-          "win_rate": 56.2,
-          "pnl": 627.85,
-          "avg_r": 0.3,
+          "trades": 14,
+          "wins": 8,
+          "losses": 6,
+          "win_rate": 57.1,
+          "pnl": 549.62,
+          "avg_r": 0.32,
           "hour": 12,
           "key": "12:00"
         },
         {
-          "trades": 15,
-          "wins": 9,
+          "trades": 13,
+          "wins": 7,
           "losses": 6,
-          "win_rate": 60.0,
-          "pnl": 659.4,
-          "avg_r": 0.38,
+          "win_rate": 53.8,
+          "pnl": 359.01,
+          "avg_r": 0.24,
           "hour": 13,
           "key": "13:00"
         },
@@ -3937,7 +3807,7 @@ window.BACKTEST_RESULTS = {
           "wins": 5,
           "losses": 3,
           "win_rate": 62.5,
-          "pnl": 349.06,
+          "pnl": 353.44,
           "avg_r": 0.45,
           "hour": 14,
           "key": "14:00"
@@ -3947,7 +3817,7 @@ window.BACKTEST_RESULTS = {
           "wins": 4,
           "losses": 0,
           "win_rate": 100.0,
-          "pnl": 586.89,
+          "pnl": 576.84,
           "avg_r": 1.32,
           "hour": 15,
           "key": "15:00"
@@ -3957,7 +3827,7 @@ window.BACKTEST_RESULTS = {
           "wins": 2,
           "losses": 1,
           "win_rate": 66.7,
-          "pnl": 219.78,
+          "pnl": 211.88,
           "avg_r": 0.54,
           "hour": 16,
           "key": "16:00"
@@ -3967,7 +3837,7 @@ window.BACKTEST_RESULTS = {
           "wins": 0,
           "losses": 1,
           "win_rate": 0.0,
-          "pnl": -142.78,
+          "pnl": -136.29,
           "avg_r": -1.01,
           "hour": 17,
           "key": "17:00"
@@ -4017,7 +3887,7 @@ window.BACKTEST_RESULTS = {
           "wins": 1,
           "losses": 0,
           "win_rate": 100.0,
-          "pnl": 182.0,
+          "pnl": 176.8,
           "avg_r": 1.31,
           "hour": 22,
           "key": "22:00"
@@ -4039,7 +3909,7 @@ window.BACKTEST_RESULTS = {
           "wins": 5,
           "losses": 5,
           "win_rate": 50.0,
-          "pnl": 159.39,
+          "pnl": 153.01,
           "avg_r": 0.14,
           "key": "Asian"
         },
@@ -4048,17 +3918,17 @@ window.BACKTEST_RESULTS = {
           "wins": 39,
           "losses": 37,
           "win_rate": 51.3,
-          "pnl": 1458.97,
+          "pnl": 1474.1,
           "avg_r": 0.18,
           "key": "London"
         },
         {
-          "trades": 46,
-          "wins": 29,
-          "losses": 17,
-          "win_rate": 63.0,
-          "pnl": 2442.98,
-          "avg_r": 0.46,
+          "trades": 42,
+          "wins": 26,
+          "losses": 16,
+          "win_rate": 61.9,
+          "pnl": 2050.79,
+          "avg_r": 0.43,
           "key": "Overlap"
         },
         {
@@ -4066,7 +3936,7 @@ window.BACKTEST_RESULTS = {
           "wins": 3,
           "losses": 3,
           "win_rate": 50.0,
-          "pnl": 89.56,
+          "pnl": 96.05,
           "avg_r": 0.15,
           "key": "NewYork"
         },
@@ -4075,7 +3945,7 @@ window.BACKTEST_RESULTS = {
           "wins": 1,
           "losses": 0,
           "win_rate": 100.0,
-          "pnl": 182.0,
+          "pnl": 176.8,
           "avg_r": 1.31,
           "key": "Rollover"
         }
@@ -4086,7 +3956,7 @@ window.BACKTEST_RESULTS = {
           "wins": 11,
           "losses": 12,
           "win_rate": 47.8,
-          "pnl": 352.55,
+          "pnl": 345.83,
           "avg_r": 0.1,
           "key": "Mon"
         },
@@ -4095,7 +3965,7 @@ window.BACKTEST_RESULTS = {
           "wins": 19,
           "losses": 13,
           "win_rate": 59.4,
-          "pnl": 1287.85,
+          "pnl": 1292.09,
           "avg_r": 0.36,
           "key": "Tue"
         },
@@ -4104,26 +3974,26 @@ window.BACKTEST_RESULTS = {
           "wins": 16,
           "losses": 8,
           "win_rate": 66.7,
-          "pnl": 1328.92,
+          "pnl": 1338.31,
           "avg_r": 0.53,
           "key": "Wed"
         },
         {
-          "trades": 25,
-          "wins": 15,
+          "trades": 24,
+          "wins": 14,
           "losses": 10,
-          "win_rate": 60.0,
-          "pnl": 1195.14,
-          "avg_r": 0.38,
+          "win_rate": 58.3,
+          "pnl": 1039.8,
+          "avg_r": 0.34,
           "key": "Thu"
         },
         {
-          "trades": 35,
-          "wins": 16,
-          "losses": 19,
-          "win_rate": 45.7,
-          "pnl": 168.44,
-          "avg_r": 0.05,
+          "trades": 32,
+          "wins": 14,
+          "losses": 18,
+          "win_rate": 43.8,
+          "pnl": -65.28,
+          "avg_r": 0.0,
           "key": "Fri"
         }
       ],
@@ -4142,17 +4012,17 @@ window.BACKTEST_RESULTS = {
           "wins": 49,
           "losses": 44,
           "win_rate": 52.7,
-          "pnl": 2281.92,
+          "pnl": 2260.02,
           "avg_r": 0.21,
           "key": "Normal"
         },
         {
-          "trades": 46,
-          "wins": 28,
-          "losses": 18,
-          "win_rate": 60.9,
-          "pnl": 2050.98,
-          "avg_r": 0.4,
+          "trades": 42,
+          "wins": 25,
+          "losses": 17,
+          "win_rate": 59.5,
+          "pnl": 1690.73,
+          "avg_r": 0.37,
           "key": "High"
         },
         {
@@ -4167,40 +4037,40 @@ window.BACKTEST_RESULTS = {
       ],
       "by_direction": [
         {
-          "trades": 65,
-          "wins": 36,
+          "trades": 64,
+          "wins": 35,
           "losses": 29,
-          "win_rate": 55.4,
-          "pnl": 2029.23,
-          "avg_r": 0.27,
+          "win_rate": 54.7,
+          "pnl": 1839.57,
+          "avg_r": 0.26,
           "key": "BUY"
         },
         {
-          "trades": 74,
-          "wins": 41,
-          "losses": 33,
-          "win_rate": 55.4,
-          "pnl": 2303.67,
-          "avg_r": 0.27,
+          "trades": 71,
+          "wins": 39,
+          "losses": 32,
+          "win_rate": 54.9,
+          "pnl": 2111.18,
+          "avg_r": 0.26,
           "key": "SELL"
         }
       ],
       "by_exit_reason": [
         {
-          "trades": 62,
+          "trades": 61,
           "wins": 0,
-          "losses": 62,
+          "losses": 61,
           "win_rate": 0.0,
-          "pnl": -7274.8,
+          "pnl": -7134.84,
           "avg_r": -1.01,
           "key": "SL"
         },
         {
-          "trades": 77,
-          "wins": 77,
+          "trades": 74,
+          "wins": 74,
           "losses": 0,
           "win_rate": 100.0,
-          "pnl": 11607.7,
+          "pnl": 11085.59,
           "avg_r": 1.31,
           "key": "TP"
         }
@@ -4398,526 +4268,506 @@ window.BACKTEST_RESULTS = {
         },
         {
           "time": "2026-07-15 14:15",
-          "equity": 10774.12,
+          "equity": 10769.83,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-07-16 15:30",
-          "equity": 10668.56,
+          "equity": 10664.27,
           "drawdown_pct": 0.98
         },
         {
-          "time": "2026-07-17 13:30",
-          "equity": 10566.25,
-          "drawdown_pct": 1.93
-        },
-        {
           "time": "2026-07-21 08:30",
-          "equity": 10461.17,
-          "drawdown_pct": 2.9
+          "equity": 10556.35,
+          "drawdown_pct": 1.98
         },
         {
           "time": "2026-07-21 15:15",
-          "equity": 10596.03,
-          "drawdown_pct": 1.65
+          "equity": 10691.21,
+          "drawdown_pct": 0.73
         },
         {
           "time": "2026-07-22 09:00",
-          "equity": 10729.28,
-          "drawdown_pct": 0.42
+          "equity": 10829.79,
+          "drawdown_pct": 0.0
         },
         {
           "time": "2026-07-22 14:45",
-          "equity": 10622.4,
-          "drawdown_pct": 1.41
+          "equity": 10722.91,
+          "drawdown_pct": 0.99
         },
         {
           "time": "2026-07-27 12:00",
-          "equity": 10517.1,
-          "drawdown_pct": 2.39
+          "equity": 10617.61,
+          "drawdown_pct": 1.96
         },
         {
           "time": "2026-07-27 20:15",
-          "equity": 10415.27,
-          "drawdown_pct": 3.33
+          "equity": 10515.78,
+          "drawdown_pct": 2.9
         },
         {
           "time": "2026-07-28 09:15",
-          "equity": 10312.52,
-          "drawdown_pct": 4.28
+          "equity": 10413.03,
+          "drawdown_pct": 3.85
         },
         {
           "time": "2026-07-28 10:00",
-          "equity": 10446.2,
-          "drawdown_pct": 3.04
+          "equity": 10546.71,
+          "drawdown_pct": 2.61
         },
         {
           "time": "2026-07-29 18:15",
-          "equity": 10577.1,
-          "drawdown_pct": 1.83
+          "equity": 10677.61,
+          "drawdown_pct": 1.41
         },
         {
           "time": "2026-07-31 08:30",
-          "equity": 10471.26,
-          "drawdown_pct": 2.81
+          "equity": 10571.77,
+          "drawdown_pct": 2.38
         },
         {
           "time": "2026-07-31 11:30",
-          "equity": 10603.5,
-          "drawdown_pct": 1.58
+          "equity": 10708.57,
+          "drawdown_pct": 1.12
         },
         {
           "time": "2026-08-05 07:45",
-          "equity": 10739.58,
-          "drawdown_pct": 0.32
+          "equity": 10844.65,
+          "drawdown_pct": 0.0
         },
         {
           "time": "2026-08-05 14:45",
-          "equity": 10871.22,
+          "equity": 10987.26,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-08-06 07:30",
-          "equity": 10762.72,
-          "drawdown_pct": 1.0
+          "equity": 10875.66,
+          "drawdown_pct": 1.02
         },
         {
           "time": "2026-08-10 19:15",
-          "equity": 10902.63,
+          "equity": 11015.57,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-08-11 11:00",
-          "equity": 10794.93,
-          "drawdown_pct": 0.99
+          "equity": 10904.28,
+          "drawdown_pct": 1.01
         },
         {
           "time": "2026-08-12 09:45",
-          "equity": 10689.36,
-          "drawdown_pct": 1.96
+          "equity": 10794.8,
+          "drawdown_pct": 2.0
         },
         {
           "time": "2026-08-12 11:00",
-          "equity": 10823.76,
-          "drawdown_pct": 0.72
+          "equity": 10934.8,
+          "drawdown_pct": 0.73
         },
         {
           "time": "2026-08-13 05:45",
-          "equity": 10716.16,
-          "drawdown_pct": 1.71
+          "equity": 10824.51,
+          "drawdown_pct": 1.73
         },
         {
           "time": "2026-08-13 07:00",
-          "equity": 10853.72,
-          "drawdown_pct": 0.45
-        },
-        {
-          "time": "2026-08-13 15:00",
-          "equity": 10987.52,
-          "drawdown_pct": 0.0
+          "equity": 10962.07,
+          "drawdown_pct": 0.49
         },
         {
           "time": "2026-08-14 11:15",
-          "equity": 10880.11,
-          "drawdown_pct": 0.98
+          "equity": 10854.66,
+          "drawdown_pct": 1.46
         },
         {
           "time": "2026-08-17 07:45",
-          "equity": 11020.69,
-          "drawdown_pct": 0.0
+          "equity": 10995.24,
+          "drawdown_pct": 0.18
         },
         {
           "time": "2026-08-18 10:15",
-          "equity": 11161.49,
+          "equity": 11136.04,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-08-21 08:30",
-          "equity": 11304.29,
+          "equity": 11278.84,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-08-25 14:00",
-          "equity": 11449.07,
+          "equity": 11423.62,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-08-27 13:00",
-          "equity": 11337.56,
-          "drawdown_pct": 0.97
+          "equity": 11312.11,
+          "drawdown_pct": 0.98
         },
         {
           "time": "2026-08-28 09:00",
-          "equity": 11483.96,
+          "equity": 11454.85,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-08-31 06:45",
-          "equity": 11367.52,
-          "drawdown_pct": 1.01
+          "equity": 11338.41,
+          "drawdown_pct": 1.02
         },
         {
           "time": "2026-09-01 08:30",
-          "equity": 11514.04,
+          "equity": 11484.93,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-09-01 14:30",
-          "equity": 11398.52,
-          "drawdown_pct": 1.0
+          "equity": 11369.41,
+          "drawdown_pct": 1.01
         },
         {
           "time": "2026-09-01 16:45",
-          "equity": 11541.49,
+          "equity": 11512.38,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-09-02 16:45",
-          "equity": 11686.95,
+          "equity": 11657.84,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-09-03 13:00",
-          "equity": 11839.19,
+          "equity": 11810.08,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-09-03 16:45",
-          "equity": 11995.32,
+          "equity": 11954.2,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-09-07 11:30",
-          "equity": 12147.78,
+          "equity": 12106.66,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-09-08 08:00",
-          "equity": 12025.28,
+          "equity": 11984.16,
           "drawdown_pct": 1.01
         },
         {
           "time": "2026-09-09 10:30",
-          "equity": 11904.86,
-          "drawdown_pct": 2.0
+          "equity": 11863.74,
+          "drawdown_pct": 2.01
         },
         {
           "time": "2026-09-11 10:45",
-          "equity": 12059.66,
+          "equity": 12018.54,
           "drawdown_pct": 0.73
         },
         {
           "time": "2026-09-11 19:45",
-          "equity": 12214.53,
+          "equity": 12173.41,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-09-15 06:00",
-          "equity": 12370.03,
+          "equity": 12328.91,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-09-15 08:45",
-          "equity": 12528.02,
+          "equity": 12486.9,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-09-15 11:00",
-          "equity": 12688.13,
+          "equity": 12647.01,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-09-17 12:15",
-          "equity": 12562.85,
+          "equity": 12521.73,
           "drawdown_pct": 0.99
         },
         {
           "time": "2026-09-17 12:45",
-          "equity": 12721.49,
+          "equity": 12680.37,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-09-18 16:45",
-          "equity": 12886.13,
+          "equity": 12845.01,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-09-24 07:00",
-          "equity": 12755.18,
-          "drawdown_pct": 1.02
+          "equity": 12716.97,
+          "drawdown_pct": 1.0
         },
         {
           "time": "2026-09-24 16:15",
-          "equity": 12919.16,
+          "equity": 12880.95,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-09-25 08:00",
-          "equity": 12789.66,
-          "drawdown_pct": 1.0
+          "equity": 12751.45,
+          "drawdown_pct": 1.01
         },
         {
           "time": "2026-09-25 10:15",
-          "equity": 12663.26,
-          "drawdown_pct": 1.98
+          "equity": 12625.05,
+          "drawdown_pct": 1.99
         },
         {
           "time": "2026-09-25 15:15",
-          "equity": 12543.0,
-          "drawdown_pct": 2.91
+          "equity": 12504.79,
+          "drawdown_pct": 2.92
         },
         {
           "time": "2026-09-28 09:30",
-          "equity": 12705.24,
-          "drawdown_pct": 1.66
+          "equity": 12662.87,
+          "drawdown_pct": 1.69
         },
         {
           "time": "2026-09-30 08:30",
-          "equity": 12869.15,
-          "drawdown_pct": 0.39
+          "equity": 12826.78,
+          "drawdown_pct": 0.42
         },
         {
           "time": "2026-10-02 07:45",
-          "equity": 12740.63,
-          "drawdown_pct": 1.38
+          "equity": 12698.26,
+          "drawdown_pct": 1.42
         },
         {
           "time": "2026-10-02 09:00",
-          "equity": 12613.35,
-          "drawdown_pct": 2.37
+          "equity": 12570.98,
+          "drawdown_pct": 2.41
         },
         {
           "time": "2026-10-05 13:00",
-          "equity": 12776.89,
-          "drawdown_pct": 1.1
+          "equity": 12734.52,
+          "drawdown_pct": 1.14
         },
         {
           "time": "2026-10-06 06:30",
-          "equity": 12940.89,
+          "equity": 12898.52,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-10-06 14:30",
-          "equity": 13104.57,
+          "equity": 13062.2,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-10-09 13:15",
-          "equity": 12972.49,
-          "drawdown_pct": 1.01
+          "equity": 12935.2,
+          "drawdown_pct": 0.97
         },
         {
           "time": "2026-10-09 14:30",
-          "equity": 13138.32,
+          "equity": 13101.03,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-10-13 07:30",
-          "equity": 13005.84,
+          "equity": 12968.55,
           "drawdown_pct": 1.01
         },
         {
           "time": "2026-10-13 08:00",
-          "equity": 12874.69,
+          "equity": 12837.4,
           "drawdown_pct": 2.01
         },
         {
           "time": "2026-10-14 10:30",
-          "equity": 13037.89,
-          "drawdown_pct": 0.76
+          "equity": 13000.6,
+          "drawdown_pct": 0.77
         },
         {
           "time": "2026-10-15 12:15",
-          "equity": 13204.39,
+          "equity": 13167.1,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-10-16 10:30",
-          "equity": 13373.71,
+          "equity": 13336.42,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-10-19 14:00",
-          "equity": 13245.55,
+          "equity": 13208.26,
           "drawdown_pct": 0.96
         },
         {
           "time": "2026-10-22 12:00",
-          "equity": 13413.51,
+          "equity": 13376.22,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-10-23 10:45",
-          "equity": 13583.43,
-          "drawdown_pct": 0.0
-        },
-        {
-          "time": "2026-10-23 15:00",
-          "equity": 13754.31,
+          "equity": 13546.14,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-10-26 14:00",
-          "equity": 13932.08,
+          "equity": 13717.78,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-10-27 12:00",
-          "equity": 14110.33,
+          "equity": 13896.03,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-10-29 09:00",
-          "equity": 14289.41,
+          "equity": 14075.11,
           "drawdown_pct": 0.0
         },
         {
           "time": "2026-10-30 09:45",
-          "equity": 14145.53,
-          "drawdown_pct": 1.01
+          "equity": 13935.59,
+          "drawdown_pct": 0.99
         },
         {
           "time": "2026-10-30 12:30",
-          "equity": 14006.03,
+          "equity": 13796.09,
           "drawdown_pct": 1.98
         },
         {
           "time": "2026-11-02 09:00",
-          "equity": 13866.43,
-          "drawdown_pct": 2.96
+          "equity": 13656.49,
+          "drawdown_pct": 2.97
         },
         {
           "time": "2026-11-02 10:00",
-          "equity": 14044.3,
-          "drawdown_pct": 1.72
+          "equity": 13834.36,
+          "drawdown_pct": 1.71
         },
         {
           "time": "2026-11-03 09:15",
-          "equity": 13902.46,
-          "drawdown_pct": 2.71
+          "equity": 13696.46,
+          "drawdown_pct": 2.69
         },
         {
           "time": "2026-11-03 10:30",
-          "equity": 14080.33,
-          "drawdown_pct": 1.46
+          "equity": 13874.33,
+          "drawdown_pct": 1.43
         },
         {
           "time": "2026-11-04 07:15",
-          "equity": 14262.33,
-          "drawdown_pct": 0.19
+          "equity": 14051.13,
+          "drawdown_pct": 0.17
         },
         {
           "time": "2026-11-04 12:00",
-          "equity": 14121.85,
+          "equity": 13910.65,
           "drawdown_pct": 1.17
         },
         {
           "time": "2026-11-06 07:00",
-          "equity": 13981.49,
-          "drawdown_pct": 2.15
+          "equity": 13770.29,
+          "drawdown_pct": 2.17
         },
         {
           "time": "2026-11-06 07:30",
-          "equity": 13841.63,
-          "drawdown_pct": 3.13
+          "equity": 13633.76,
+          "drawdown_pct": 3.14
         },
         {
           "time": "2026-11-09 14:30",
-          "equity": 14018.69,
-          "drawdown_pct": 1.89
+          "equity": 13810.82,
+          "drawdown_pct": 1.88
         },
         {
           "time": "2026-11-10 12:15",
-          "equity": 14196.93,
-          "drawdown_pct": 0.65
+          "equity": 13989.06,
+          "drawdown_pct": 0.61
         },
         {
           "time": "2026-11-10 18:45",
-          "equity": 14054.15,
-          "drawdown_pct": 1.65
-        },
-        {
-          "time": "2026-11-13 14:15",
-          "equity": 14229.19,
-          "drawdown_pct": 0.42
+          "equity": 13852.77,
+          "drawdown_pct": 1.58
         },
         {
           "time": "2026-11-17 13:15",
-          "equity": 14087.75,
-          "drawdown_pct": 1.41
+          "equity": 13716.77,
+          "drawdown_pct": 2.55
         },
         {
           "time": "2026-11-17 14:15",
-          "equity": 13951.0,
-          "drawdown_pct": 2.37
+          "equity": 13580.02,
+          "drawdown_pct": 3.52
         },
         {
           "time": "2026-11-18 07:15",
-          "equity": 14129.5,
-          "drawdown_pct": 1.12
+          "equity": 13755.02,
+          "drawdown_pct": 2.27
         },
         {
           "time": "2026-11-18 10:15",
-          "equity": 13989.1,
-          "drawdown_pct": 2.1
+          "equity": 13618.52,
+          "drawdown_pct": 3.24
         },
         {
           "time": "2026-11-20 08:45",
-          "equity": 13849.1,
-          "drawdown_pct": 3.08
+          "equity": 13482.52,
+          "drawdown_pct": 4.21
         },
         {
           "time": "2026-11-20 12:00",
-          "equity": 14029.3,
-          "drawdown_pct": 1.82
+          "equity": 13657.42,
+          "drawdown_pct": 2.97
         },
         {
           "time": "2026-11-20 16:00",
-          "equity": 13888.38,
-          "drawdown_pct": 2.81
+          "equity": 13521.92,
+          "drawdown_pct": 3.93
         },
         {
           "time": "2026-11-20 16:45",
-          "equity": 14070.08,
-          "drawdown_pct": 1.53
+          "equity": 13695.72,
+          "drawdown_pct": 2.7
         },
         {
           "time": "2026-11-23 09:15",
-          "equity": 13930.85,
-          "drawdown_pct": 2.51
+          "equity": 13560.06,
+          "drawdown_pct": 3.66
         },
         {
           "time": "2026-11-25 13:30",
-          "equity": 13792.01,
-          "drawdown_pct": 3.48
+          "equity": 13426.56,
+          "drawdown_pct": 4.61
         },
         {
           "time": "2026-11-26 00:30",
-          "equity": 13972.91,
-          "drawdown_pct": 2.21
+          "equity": 13597.41,
+          "drawdown_pct": 3.39
         },
         {
           "time": "2026-11-26 13:30",
-          "equity": 14152.46,
-          "drawdown_pct": 0.96
+          "equity": 13770.31,
+          "drawdown_pct": 2.17
         },
         {
           "time": "2026-11-26 19:45",
-          "equity": 14332.9,
-          "drawdown_pct": 0.0
+          "equity": 13950.75,
+          "drawdown_pct": 0.88
         }
       ],
       "diagnosis": [
         {
           "severity": "medium",
           "title": "ساعات دخول خاسرة متكررة (UTC)",
-          "detail": "أسوأ الساعات: 07:00 (-56$).",
+          "detail": "أسوأ الساعات: 07:00 (-59$).",
           "recommendation": "استبعد هذه الساعات عبر فلتر الساعات في الإكسبرت أو تحقق إن كانت تتقاطع مع افتتاح جلسات أو أخبار أمريكية."
         },
         {
           "severity": "info",
-          "title": "معامل ربح واعد (1.6)",
-          "detail": "صافي الربح 4332.90$ (43.33%) بأقصى تراجع 7.62%.",
+          "title": "معامل ربح واعد (1.55)",
+          "detail": "صافي الربح 3950.75$ (39.51%) بأقصى تراجع 7.62%.",
           "recommendation": "الخطوة التالية: التحقق على بيانات MT5 الحقيقية من البروكر على الـ VPS ثم تجربة ديمو."
         },
         {
@@ -5709,20 +5559,20 @@ window.BACKTEST_RESULTS = {
           "id": 38,
           "strategy": "mean_reversion",
           "direction": "BUY",
-          "entry_time": "2026-07-15 12:30",
+          "entry_time": "2026-07-15 12:45",
           "exit_time": "2026-07-15 14:15",
-          "entry_price": 2188.74,
-          "exit_price": 2199.48,
-          "sl": 2180.6,
-          "tp": 2199.48,
+          "entry_price": 2188.6,
+          "exit_price": 2199.01,
+          "sl": 2180.7,
+          "tp": 2199.01,
           "lots": 0.13,
-          "pnl": 139.62,
+          "pnl": 135.33,
           "r_multiple": 1.32,
           "exit_reason": "TP",
           "hour_utc": 12,
           "day_of_week": "Wed",
           "session": "Overlap",
-          "atr_ratio": 1.84,
+          "atr_ratio": 1.69,
           "volatility_regime": "High",
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
@@ -5751,35 +5601,14 @@ window.BACKTEST_RESULTS = {
           "id": 40,
           "strategy": "mean_reversion",
           "direction": "SELL",
-          "entry_time": "2026-07-17 12:15",
-          "exit_time": "2026-07-17 13:30",
-          "entry_price": 2185.96,
-          "exit_price": 2193.83,
-          "sl": 2193.78,
-          "tp": 2175.64,
-          "lots": 0.13,
-          "pnl": -102.31,
-          "r_multiple": -1.01,
-          "exit_reason": "SL",
-          "hour_utc": 12,
-          "day_of_week": "Fri",
-          "session": "Overlap",
-          "atr_ratio": 1.99,
-          "volatility_regime": "High",
-          "entry_reason": "BB_Upper+RSI_Overbought"
-        },
-        {
-          "id": 41,
-          "strategy": "mean_reversion",
-          "direction": "SELL",
           "entry_time": "2026-07-21 07:00",
           "exit_time": "2026-07-21 08:30",
           "entry_price": 2211.9,
           "exit_price": 2214.74,
           "sl": 2214.69,
           "tp": 2208.29,
-          "lots": 0.37,
-          "pnl": -105.08,
+          "lots": 0.38,
+          "pnl": -107.92,
           "r_multiple": -1.02,
           "exit_reason": "SL",
           "hour_utc": 7,
@@ -5790,7 +5619,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 42,
+          "id": 41,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-07-21 14:15",
@@ -5811,7 +5640,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 43,
+          "id": 42,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-07-22 08:30",
@@ -5820,8 +5649,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2209.4,
           "sl": 2218.81,
           "tp": 2209.4,
-          "lots": 0.25,
-          "pnl": 133.25,
+          "lots": 0.26,
+          "pnl": 138.58,
           "r_multiple": 1.31,
           "exit_reason": "TP",
           "hour_utc": 8,
@@ -5832,7 +5661,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 44,
+          "id": 43,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-07-22 12:30",
@@ -5853,7 +5682,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 45,
+          "id": 44,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-07-24 18:00",
@@ -5874,7 +5703,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 46,
+          "id": 45,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-07-27 16:45",
@@ -5895,7 +5724,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 47,
+          "id": 46,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-07-28 08:15",
@@ -5916,7 +5745,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 48,
+          "id": 47,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-07-28 09:15",
@@ -5937,7 +5766,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 49,
+          "id": 48,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-07-29 12:30",
@@ -5958,7 +5787,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 50,
+          "id": 49,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-07-31 08:00",
@@ -5979,7 +5808,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 51,
+          "id": 50,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-07-31 08:30",
@@ -5988,8 +5817,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2210.52,
           "sl": 2202.46,
           "tp": 2210.52,
-          "lots": 0.29,
-          "pnl": 132.24,
+          "lots": 0.3,
+          "pnl": 136.8,
           "r_multiple": 1.3,
           "exit_reason": "TP",
           "hour_utc": 8,
@@ -6000,7 +5829,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 52,
+          "id": 51,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-08-05 07:15",
@@ -6021,7 +5850,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 53,
+          "id": 52,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-08-05 14:00",
@@ -6030,8 +5859,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2228.34,
           "sl": 2247.63,
           "tp": 2228.34,
-          "lots": 0.12,
-          "pnl": 131.64,
+          "lots": 0.13,
+          "pnl": 142.61,
           "r_multiple": 1.32,
           "exit_reason": "TP",
           "hour_utc": 14,
@@ -6042,7 +5871,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 54,
+          "id": 53,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-08-06 02:30",
@@ -6051,8 +5880,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2235.04,
           "sl": 2234.99,
           "tp": 2228.0,
-          "lots": 0.35,
-          "pnl": -108.5,
+          "lots": 0.36,
+          "pnl": -111.6,
           "r_multiple": -1.02,
           "exit_reason": "SL",
           "hour_utc": 2,
@@ -6063,7 +5892,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 55,
+          "id": 54,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-08-10 16:30",
@@ -6084,7 +5913,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 56,
+          "id": 55,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-08-11 09:00",
@@ -6093,8 +5922,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2217.52,
           "sl": 2217.57,
           "tp": 2225.71,
-          "lots": 0.3,
-          "pnl": -107.7,
+          "lots": 0.31,
+          "pnl": -111.29,
           "r_multiple": -1.01,
           "exit_reason": "SL",
           "hour_utc": 9,
@@ -6105,7 +5934,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 57,
+          "id": 56,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-08-12 09:15",
@@ -6114,8 +5943,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2217.89,
           "sl": 2217.94,
           "tp": 2226.83,
-          "lots": 0.27,
-          "pnl": -105.57,
+          "lots": 0.28,
+          "pnl": -109.48,
           "r_multiple": -1.01,
           "exit_reason": "SL",
           "hour_utc": 9,
@@ -6126,7 +5955,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 58,
+          "id": 57,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-08-12 09:45",
@@ -6135,8 +5964,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2222.56,
           "sl": 2212.67,
           "tp": 2222.56,
-          "lots": 0.24,
-          "pnl": 134.4,
+          "lots": 0.25,
+          "pnl": 140.0,
           "r_multiple": 1.31,
           "exit_reason": "TP",
           "hour_utc": 9,
@@ -6147,7 +5976,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 59,
+          "id": 58,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-08-13 04:45",
@@ -6156,8 +5985,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2220.81,
           "sl": 2220.86,
           "tp": 2226.91,
-          "lots": 0.4,
-          "pnl": -107.6,
+          "lots": 0.41,
+          "pnl": -110.29,
           "r_multiple": -1.02,
           "exit_reason": "SL",
           "hour_utc": 4,
@@ -6168,7 +5997,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 60,
+          "id": 59,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-08-13 05:45",
@@ -6189,28 +6018,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 61,
-          "strategy": "mean_reversion",
-          "direction": "SELL",
-          "entry_time": "2026-08-13 13:45",
-          "exit_time": "2026-08-13 15:00",
-          "entry_price": 2237.94,
-          "exit_price": 2224.56,
-          "sl": 2248.06,
-          "tp": 2224.56,
-          "lots": 0.1,
-          "pnl": 133.8,
-          "r_multiple": 1.32,
-          "exit_reason": "TP",
-          "hour_utc": 13,
-          "day_of_week": "Thu",
-          "session": "Overlap",
-          "atr_ratio": 1.8,
-          "volatility_regime": "High",
-          "entry_reason": "BB_Upper+RSI_Overbought"
-        },
-        {
-          "id": 62,
+          "id": 60,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-08-14 09:45",
@@ -6231,7 +6039,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 63,
+          "id": 61,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-08-17 07:30",
@@ -6252,7 +6060,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 64,
+          "id": 62,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-08-18 08:15",
@@ -6273,7 +6081,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 65,
+          "id": 63,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-08-21 07:15",
@@ -6294,7 +6102,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 66,
+          "id": 64,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-08-25 13:15",
@@ -6315,7 +6123,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 67,
+          "id": 65,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-08-27 12:15",
@@ -6336,7 +6144,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 68,
+          "id": 66,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-08-28 07:15",
@@ -6345,8 +6153,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2218.64,
           "sl": 2212.15,
           "tp": 2218.64,
-          "lots": 0.4,
-          "pnl": 146.4,
+          "lots": 0.39,
+          "pnl": 142.74,
           "r_multiple": 1.29,
           "exit_reason": "TP",
           "hour_utc": 7,
@@ -6357,7 +6165,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 69,
+          "id": 67,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-08-31 05:15",
@@ -6378,7 +6186,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 70,
+          "id": 68,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-09-01 07:45",
@@ -6399,7 +6207,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 71,
+          "id": 69,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-09-01 14:00",
@@ -6420,7 +6228,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 72,
+          "id": 70,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-09-01 14:30",
@@ -6441,7 +6249,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 73,
+          "id": 71,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-09-02 14:00",
@@ -6462,7 +6270,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 74,
+          "id": 72,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-09-03 12:00",
@@ -6483,7 +6291,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 75,
+          "id": 73,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-09-03 14:00",
@@ -6492,8 +6300,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2242.41,
           "sl": 2221.3,
           "tp": 2242.41,
-          "lots": 0.13,
-          "pnl": 156.13,
+          "lots": 0.12,
+          "pnl": 144.12,
           "r_multiple": 1.32,
           "exit_reason": "TP",
           "hour_utc": 14,
@@ -6504,7 +6312,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 76,
+          "id": 74,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-09-07 09:30",
@@ -6525,7 +6333,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 77,
+          "id": 75,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-09-08 07:45",
@@ -6546,7 +6354,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 78,
+          "id": 76,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-09-09 09:15",
@@ -6567,7 +6375,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 79,
+          "id": 77,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-09-11 09:00",
@@ -6588,7 +6396,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 80,
+          "id": 78,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-09-11 15:45",
@@ -6609,7 +6417,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 81,
+          "id": 79,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-09-15 04:45",
@@ -6630,7 +6438,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 82,
+          "id": 80,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-09-15 08:15",
@@ -6651,7 +6459,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 83,
+          "id": 81,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-09-15 09:45",
@@ -6672,7 +6480,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 84,
+          "id": 82,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-09-17 12:00",
@@ -6693,7 +6501,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 85,
+          "id": 83,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-09-17 12:15",
@@ -6714,7 +6522,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 86,
+          "id": 84,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-09-18 13:45",
@@ -6735,7 +6543,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 87,
+          "id": 85,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-09-24 05:30",
@@ -6744,8 +6552,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2226.56,
           "sl": 2226.61,
           "tp": 2233.17,
-          "lots": 0.45,
-          "pnl": -130.95,
+          "lots": 0.44,
+          "pnl": -128.04,
           "r_multiple": -1.02,
           "exit_reason": "SL",
           "hour_utc": 5,
@@ -6756,7 +6564,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 88,
+          "id": 86,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-09-24 13:30",
@@ -6777,7 +6585,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 89,
+          "id": 87,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-09-25 07:45",
@@ -6798,7 +6606,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 90,
+          "id": 88,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-09-25 08:00",
@@ -6819,7 +6627,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 91,
+          "id": 89,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-09-25 13:45",
@@ -6840,7 +6648,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 92,
+          "id": 90,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-09-28 08:15",
@@ -6849,8 +6657,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2206.54,
           "sl": 2213.91,
           "tp": 2206.54,
-          "lots": 0.39,
-          "pnl": 162.24,
+          "lots": 0.38,
+          "pnl": 158.08,
           "r_multiple": 1.3,
           "exit_reason": "TP",
           "hour_utc": 8,
@@ -6861,7 +6669,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 93,
+          "id": 91,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-09-30 07:30",
@@ -6882,7 +6690,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 94,
+          "id": 92,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-10-02 07:15",
@@ -6903,7 +6711,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 95,
+          "id": 93,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-10-02 07:45",
@@ -6924,7 +6732,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 96,
+          "id": 94,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-10-05 12:30",
@@ -6945,7 +6753,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 97,
+          "id": 95,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-10-06 04:00",
@@ -6966,7 +6774,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 98,
+          "id": 96,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-10-06 13:30",
@@ -6987,7 +6795,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 99,
+          "id": 97,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-10-09 13:00",
@@ -6996,8 +6804,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2254.17,
           "sl": 2254.12,
           "tp": 2242.51,
-          "lots": 0.26,
-          "pnl": -132.08,
+          "lots": 0.25,
+          "pnl": -127.0,
           "r_multiple": -1.01,
           "exit_reason": "SL",
           "hour_utc": 13,
@@ -7008,7 +6816,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 100,
+          "id": 98,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-10-09 13:15",
@@ -7029,7 +6837,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 101,
+          "id": 99,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-10-13 07:15",
@@ -7050,7 +6858,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 102,
+          "id": 100,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-10-13 07:30",
@@ -7071,7 +6879,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 103,
+          "id": 101,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-10-14 09:15",
@@ -7092,7 +6900,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 104,
+          "id": 102,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-10-15 11:00",
@@ -7113,7 +6921,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 105,
+          "id": 103,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-10-16 08:30",
@@ -7134,7 +6942,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 106,
+          "id": 104,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-10-19 13:00",
@@ -7155,7 +6963,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 107,
+          "id": 105,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-10-22 10:45",
@@ -7176,7 +6984,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 108,
+          "id": 106,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-10-23 09:45",
@@ -7197,28 +7005,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 109,
-          "strategy": "mean_reversion",
-          "direction": "BUY",
-          "entry_time": "2026-10-23 13:30",
-          "exit_time": "2026-10-23 15:00",
-          "entry_price": 2249.22,
-          "exit_price": 2259.9,
-          "sl": 2241.12,
-          "tp": 2259.9,
-          "lots": 0.16,
-          "pnl": 170.88,
-          "r_multiple": 1.32,
-          "exit_reason": "TP",
-          "hour_utc": 13,
-          "day_of_week": "Fri",
-          "session": "Overlap",
-          "atr_ratio": 1.91,
-          "volatility_regime": "High",
-          "entry_reason": "BB_Lower+RSI_Oversold"
-        },
-        {
-          "id": 110,
+          "id": 107,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-10-26 13:15",
@@ -7227,8 +7014,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2256.75,
           "sl": 2245.93,
           "tp": 2256.75,
-          "lots": 0.29,
-          "pnl": 177.77,
+          "lots": 0.28,
+          "pnl": 171.64,
           "r_multiple": 1.31,
           "exit_reason": "TP",
           "hour_utc": 13,
@@ -7239,7 +7026,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 111,
+          "id": 108,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-10-27 11:15",
@@ -7260,7 +7047,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 112,
+          "id": 109,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-10-29 07:30",
@@ -7281,7 +7068,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 113,
+          "id": 110,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-10-30 09:15",
@@ -7290,8 +7077,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2220.03,
           "sl": 2220.08,
           "tp": 2230.02,
-          "lots": 0.33,
-          "pnl": -143.88,
+          "lots": 0.32,
+          "pnl": -139.52,
           "r_multiple": -1.01,
           "exit_reason": "SL",
           "hour_utc": 9,
@@ -7302,7 +7089,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 114,
+          "id": 111,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-10-30 09:45",
@@ -7323,7 +7110,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 115,
+          "id": 112,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-11-02 08:45",
@@ -7344,7 +7131,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 116,
+          "id": 113,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-11-02 09:00",
@@ -7365,7 +7152,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 117,
+          "id": 114,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-11-03 09:00",
@@ -7374,8 +7161,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2240.38,
           "sl": 2240.33,
           "tp": 2231.37,
-          "lots": 0.36,
-          "pnl": -141.84,
+          "lots": 0.35,
+          "pnl": -137.9,
           "r_multiple": -1.01,
           "exit_reason": "SL",
           "hour_utc": 9,
@@ -7386,7 +7173,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 118,
+          "id": 115,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-11-03 09:15",
@@ -7407,7 +7194,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 119,
+          "id": 116,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-11-03 22:15",
@@ -7416,8 +7203,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2229.5,
           "sl": 2220.32,
           "tp": 2229.5,
-          "lots": 0.35,
-          "pnl": 182.0,
+          "lots": 0.34,
+          "pnl": 176.8,
           "r_multiple": 1.31,
           "exit_reason": "TP",
           "hour_utc": 22,
@@ -7428,7 +7215,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 120,
+          "id": 117,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-11-04 10:00",
@@ -7449,7 +7236,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 121,
+          "id": 118,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-11-06 06:15",
@@ -7470,7 +7257,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 122,
+          "id": 119,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-11-06 07:00",
@@ -7479,8 +7266,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2224.86,
           "sl": 2224.91,
           "tp": 2232.45,
-          "lots": 0.42,
-          "pnl": -139.86,
+          "lots": 0.41,
+          "pnl": -136.53,
           "r_multiple": -1.02,
           "exit_reason": "SL",
           "hour_utc": 7,
@@ -7491,7 +7278,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 123,
+          "id": 120,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-11-09 12:30",
@@ -7512,7 +7299,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 124,
+          "id": 121,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-11-10 09:30",
@@ -7533,7 +7320,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 125,
+          "id": 122,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-11-10 17:15",
@@ -7542,8 +7329,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2251.29,
           "sl": 2251.24,
           "tp": 2236.32,
-          "lots": 0.22,
-          "pnl": -142.78,
+          "lots": 0.21,
+          "pnl": -136.29,
           "r_multiple": -1.01,
           "exit_reason": "SL",
           "hour_utc": 17,
@@ -7554,28 +7341,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 126,
-          "strategy": "mean_reversion",
-          "direction": "SELL",
-          "entry_time": "2026-11-13 12:30",
-          "exit_time": "2026-11-13 14:15",
-          "entry_price": 2265.11,
-          "exit_price": 2254.17,
-          "sl": 2273.41,
-          "tp": 2254.17,
-          "lots": 0.16,
-          "pnl": 175.04,
-          "r_multiple": 1.32,
-          "exit_reason": "TP",
-          "hour_utc": 12,
-          "day_of_week": "Fri",
-          "session": "Overlap",
-          "atr_ratio": 1.95,
-          "volatility_regime": "High",
-          "entry_reason": "BB_Upper+RSI_Overbought"
-        },
-        {
-          "id": 127,
+          "id": 123,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-11-17 12:45",
@@ -7584,8 +7350,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2241.9,
           "sl": 2241.95,
           "tp": 2254.41,
-          "lots": 0.26,
-          "pnl": -141.44,
+          "lots": 0.25,
+          "pnl": -136.0,
           "r_multiple": -1.01,
           "exit_reason": "SL",
           "hour_utc": 12,
@@ -7596,7 +7362,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 128,
+          "id": 124,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-11-17 13:15",
@@ -7617,7 +7383,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 129,
+          "id": 125,
           "strategy": "mean_reversion",
           "direction": "BUY",
           "entry_time": "2026-11-18 05:30",
@@ -7626,8 +7392,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2254.03,
           "sl": 2247.82,
           "tp": 2254.03,
-          "lots": 0.51,
-          "pnl": 178.5,
+          "lots": 0.5,
+          "pnl": 175.0,
           "r_multiple": 1.29,
           "exit_reason": "TP",
           "hour_utc": 5,
@@ -7638,7 +7404,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Lower+RSI_Oversold"
         },
         {
-          "id": 130,
+          "id": 126,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-11-18 09:00",
@@ -7647,8 +7413,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2266.35,
           "sl": 2266.3,
           "tp": 2257.44,
-          "lots": 0.36,
-          "pnl": -140.4,
+          "lots": 0.35,
+          "pnl": -136.5,
           "r_multiple": -1.01,
           "exit_reason": "SL",
           "hour_utc": 9,
@@ -7659,7 +7425,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 131,
+          "id": 127,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-11-20 08:15",
@@ -7668,8 +7434,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2300.67,
           "sl": 2300.62,
           "tp": 2291.51,
-          "lots": 0.35,
-          "pnl": -140.0,
+          "lots": 0.34,
+          "pnl": -136.0,
           "r_multiple": -1.01,
           "exit_reason": "SL",
           "hour_utc": 8,
@@ -7680,7 +7446,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 132,
+          "id": 128,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-11-20 08:45",
@@ -7689,8 +7455,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2293.91,
           "sl": 2303.27,
           "tp": 2293.91,
-          "lots": 0.34,
-          "pnl": 180.2,
+          "lots": 0.33,
+          "pnl": 174.9,
           "r_multiple": 1.31,
           "exit_reason": "TP",
           "hour_utc": 8,
@@ -7701,7 +7467,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 133,
+          "id": 129,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-11-20 14:30",
@@ -7710,8 +7476,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2311.25,
           "sl": 2311.2,
           "tp": 2298.79,
-          "lots": 0.26,
-          "pnl": -140.92,
+          "lots": 0.25,
+          "pnl": -135.5,
           "r_multiple": -1.01,
           "exit_reason": "SL",
           "hour_utc": 14,
@@ -7722,7 +7488,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 134,
+          "id": 130,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-11-20 16:00",
@@ -7731,8 +7497,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2301.19,
           "sl": 2315.1,
           "tp": 2301.19,
-          "lots": 0.23,
-          "pnl": 181.7,
+          "lots": 0.22,
+          "pnl": 173.8,
           "r_multiple": 1.31,
           "exit_reason": "TP",
           "hour_utc": 16,
@@ -7743,7 +7509,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 135,
+          "id": 131,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-11-23 08:30",
@@ -7752,8 +7518,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2315.66,
           "sl": 2315.61,
           "tp": 2307.52,
-          "lots": 0.39,
-          "pnl": -139.23,
+          "lots": 0.38,
+          "pnl": -135.66,
           "r_multiple": -1.01,
           "exit_reason": "SL",
           "hour_utc": 8,
@@ -7764,7 +7530,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 136,
+          "id": 132,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-11-25 13:00",
@@ -7773,8 +7539,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2335.91,
           "sl": 2335.86,
           "tp": 2323.63,
-          "lots": 0.26,
-          "pnl": -138.84,
+          "lots": 0.25,
+          "pnl": -133.5,
           "r_multiple": -1.01,
           "exit_reason": "SL",
           "hour_utc": 13,
@@ -7785,7 +7551,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 137,
+          "id": 133,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-11-25 15:30",
@@ -7794,8 +7560,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2326.64,
           "sl": 2344.32,
           "tp": 2326.64,
-          "lots": 0.18,
-          "pnl": 180.9,
+          "lots": 0.17,
+          "pnl": 170.85,
           "r_multiple": 1.32,
           "exit_reason": "TP",
           "hour_utc": 15,
@@ -7806,7 +7572,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 138,
+          "id": 134,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-11-26 12:30",
@@ -7815,8 +7581,8 @@ window.BACKTEST_RESULTS = {
           "exit_price": 2330.9,
           "sl": 2342.62,
           "tp": 2330.9,
-          "lots": 0.27,
-          "pnl": 179.55,
+          "lots": 0.26,
+          "pnl": 172.9,
           "r_multiple": 1.31,
           "exit_reason": "TP",
           "hour_utc": 12,
@@ -7827,7 +7593,7 @@ window.BACKTEST_RESULTS = {
           "entry_reason": "BB_Upper+RSI_Overbought"
         },
         {
-          "id": 139,
+          "id": 135,
           "strategy": "mean_reversion",
           "direction": "SELL",
           "entry_time": "2026-11-26 18:30",

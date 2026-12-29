@@ -16,11 +16,11 @@ on:
       block_news_spikes:
         description: "Block NewsSpike volatility (true/false)"
         required: false
-        default: "false"
+        default: "true"
       timeframe:
         description: "Timeframe (M15, M30, H1)"
         required: false
-        default: "M15"
+        default: "H1"
 
 permissions:
   contents: read

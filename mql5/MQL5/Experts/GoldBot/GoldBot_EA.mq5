@@ -4,7 +4,7 @@
 //|              Mirrors Python cloud backtest engine & dashboard    |
 //+------------------------------------------------------------------+
 #property copyright "GoldBot Project"
-#property version   "1.00"
+#property version   "2.00"
 #property description "Modular XAUUSD EA with Session Breakout, Trend Pullback, Mean Reversion + Risk Guards + CSV Logger"
 
 #include <Trade\Trade.mqh>
@@ -27,14 +27,14 @@ input double             InpDailyLossLimitPct    = 3.0;                    // Da
 input double             InpMaxDrawdownPct       = 10.0;                   // Max drawdown guard (%)
 input int                InpMaxSpreadPoints      = 40;                     // Max spread (points)
 input int                InpSlippagePoints       = 5;                      // Max deviation/slippage (points)
-input bool               InpBlockExtremeVol      = false;                  // Block NewsSpike (ATR ratio >= threshold)
-input double             InpExtremeAtrRatio      = 2.2;                    // Extreme ATR ratio threshold
+input bool               InpBlockExtremeVol      = true;                   // Block NewsSpike (ATR ratio >= threshold)
+input double             InpExtremeAtrRatio      = 1.8;                    // Extreme ATR ratio threshold
 
 //--- Session Breakout Parameters
 input int                InpSB_AsianStartHour    = 0;                      // Asian Start Hour (UTC)
 input int                InpSB_AsianEndHour      = 6;                      // Asian End Hour (UTC)
-input int                InpSB_TradeStartHour    = 7;                      // Trade Start Hour (UTC)
-input int                InpSB_TradeEndHour      = 16;                     // Trade End Hour (UTC)
+input int                InpSB_TradeStartHour    = 8;                      // Trade Start Hour (UTC)
+input int                InpSB_TradeEndHour      = 12;                     // Trade End Hour (UTC)
 input int                InpSB_EmaPeriod         = 200;                    // Trend EMA Period
 input double             InpSB_SlAtrMult         = 1.5;                    // SL ATR Multiplier
 input double             InpSB_TpAtrMult         = 2.5;                    // TP ATR Multiplier
