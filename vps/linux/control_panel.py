@@ -89,18 +89,35 @@ def find_first(pattern: str) -> str | None:
     return None
 
 
+_CONTAINER_STATUS_LOCK = threading.Lock()
+_CONTAINER_STATUS_CACHE: dict[str, object] = {"value": "", "ts": 0.0}
+
+
 def get_container_status() -> str:
+    now = time.time()
+    with _CONTAINER_STATUS_LOCK:
+        cached_val = str(_CONTAINER_STATUS_CACHE.get("value") or "")
+        cached_ts = float(_CONTAINER_STATUS_CACHE.get("ts") or 0.0)
+        if cached_val and (now - cached_ts) < 15.0:
+            return cached_val
+
     try:
         res = subprocess.run(
             ["docker", "ps", "-a", "--filter", "name=^goldbot-mt5$", "--format", "{{.Status}}"],
             capture_output=True,
             text=True,
-            timeout=5,
+            timeout=12,
         )
         out = res.stdout.strip()
-        return out if out else "Not Found"
-    except Exception as exc:
-        return f"Unknown ({exc})"
+        val = out if out else "Not Found"
+        with _CONTAINER_STATUS_LOCK:
+            _CONTAINER_STATUS_CACHE["value"] = val
+            _CONTAINER_STATUS_CACHE["ts"] = time.time()
+        return val
+    except Exception:
+        with _CONTAINER_STATUS_LOCK:
+            prev = str(_CONTAINER_STATUS_CACHE.get("value") or "")
+        return prev if prev else "Checking..."
 
 
 def run_shell(cmd: list[str], timeout: int = 120) -> Tuple[bool, str]:
@@ -323,6 +340,7 @@ def send_webpush(title: str, body: str, tag: str = "goldbot-alert", url: str = "
                     data=payload,
                     vapid_private_key=vapid["private_pem"],
                     vapid_claims={"sub": vapid["subject"]},
+                    headers={"Urgency": "high"},
                     ttl=300,
                     timeout=15,
                 )
@@ -337,7 +355,7 @@ def send_webpush(title: str, body: str, tag: str = "goldbot-alert", url: str = "
             except Exception as exc:
                 last_err = str(exc)
             if attempt == 0:
-                time.sleep(1.5)
+                time.sleep(1.0)
         if delivered:
             sent += 1
 
@@ -350,95 +368,189 @@ def send_webpush(title: str, body: str, tag: str = "goldbot-alert", url: str = "
     return False, last_err or "تعذر الإرسال إلى الأجهزة المشتركة."
 
 
+def _dispatch_notifications(
+    push_title: str,
+    ntfy_title: str,
+    body: str,
+    tag: str,
+    ntfy_tags: str = "bell",
+) -> None:
+    """Deliver Apple/Web Push immediately and fire optional ntfy asynchronously so nothing blocks."""
+    send_webpush(push_title, body, tag=tag)
+    threading.Thread(
+        target=send_ntfy,
+        args=(ntfy_title, body, "high", ntfy_tags),
+        daemon=True,
+    ).start()
+
+
 def _trade_alert_watcher() -> None:
-    seen_open: set[str] = set()
+    seen_open: dict[str, dict] = {}
+    breakeven_notified: set[str] = set()
     seen_closed = 0
     seeded = False
 
+    cached_live_file: str | None = None
+    cached_csv_file: str | None = None
+    last_live_mtime = 0.0
+    last_csv_mtime = 0.0
+    last_scan_ts = 0.0
+    live_data: dict = {}
+
     while True:
         try:
-            live_file = find_first("**/Common/Files/GoldBot/live_status.json")
-            live_data = {}
-            if live_file and os.path.exists(live_file):
-                live_data = json.loads(Path(live_file).read_text(encoding="utf-8", errors="ignore"))
+            now = time.time()
+            if (not cached_live_file or not os.path.exists(cached_live_file) or now - last_scan_ts > 60):
+                cached_live_file = find_first("**/Common/Files/GoldBot/live_status.json")
+                cached_csv_file = find_first("**/Common/Files/GoldBot/trades_log.csv")
+                last_scan_ts = now
+
+            live_changed = False
+            if cached_live_file and os.path.exists(cached_live_file):
+                mt = os.path.getmtime(cached_live_file)
+                if mt != last_live_mtime or not seeded:
+                    last_live_mtime = mt
+                    live_data = json.loads(Path(cached_live_file).read_text(encoding="utf-8", errors="ignore"))
+                    live_changed = True
+
+            csv_changed = False
+            closed_rows: list[dict] = []
+            if cached_csv_file and os.path.exists(cached_csv_file):
+                cmt = os.path.getmtime(cached_csv_file)
+                if cmt != last_csv_mtime or not seeded:
+                    last_csv_mtime = cmt
+                    with open(cached_csv_file, "r", encoding="utf-8-sig", errors="ignore", newline="") as f:
+                        closed_rows = list(csv.DictReader(f))
+                    csv_changed = True
 
             positions = live_data.get("open_positions", []) if isinstance(live_data, dict) else []
             current_tickets = {str(p.get("ticket")): p for p in positions if p.get("ticket") is not None}
 
-            csv_file = find_first("**/Common/Files/GoldBot/trades_log.csv")
-            closed_rows: list[dict] = []
-            if csv_file and os.path.exists(csv_file):
-                with open(csv_file, "r", encoding="utf-8-sig", errors="ignore", newline="") as f:
-                    closed_rows = list(csv.DictReader(f))
-
             if not seeded:
-                seen_open = set(current_tickets.keys())
+                seen_open = dict(current_tickets)
+                for tkt, pos in current_tickets.items():
+                    d = str(pos.get("direction", "")).upper()
+                    op = float(pos.get("open_price") or 0.0)
+                    sl = float(pos.get("sl") or 0.0)
+                    if (d == "BUY" and sl >= op > 0) or (d == "SELL" and 0 < sl <= op):
+                        breakeven_notified.add(tkt)
                 seen_closed = len(closed_rows)
                 seeded = True
-                time.sleep(5)
+                time.sleep(1)
                 continue
 
-            # Detect newly opened positions
-            for tkt, pos in current_tickets.items():
-                if tkt not in seen_open:
-                    seen_open.add(tkt)
-                    direction = pos.get("direction", "?")
-                    sym = pos.get("symbol", "XAUUSD")
-                    lots = pos.get("lots", 0)
-                    entry = pos.get("open_price", 0)
-                    sl = pos.get("sl", 0)
-                    tp = pos.get("tp", 0)
-                    strat = live_data.get("strategy", "")
-                    body = (
-                        f"🟢 فتح صفقة جديدة #{tkt}\n"
-                        f"الرمز: {sym} | الاتجاه: {direction} | اللوت: {lots}\n"
-                        f"الدخول: {entry} | SL: {sl} | TP: {tp}\n"
-                        f"الاستراتيجية: {strat}"
-                    )
-                    record_alert("open", f"فتح صفقة {direction} {sym}", body)
-                    send_webpush(f"🟢 GoldBot: فتح {direction} {sym}", body, tag=f"open-{tkt}")
-                    send_ntfy(f"GoldBot: Open {direction} {sym}", body, priority="high", tags="chart_with_upwards_trend")
-
-            # Clean closed tickets from seen_open
-            seen_open = {t for t in seen_open if t in current_tickets}
-
-            # Detect newly closed trades
-            if len(closed_rows) < seen_closed:
-                seen_closed = len(closed_rows)
-            if len(closed_rows) > seen_closed:
-                new_rows = closed_rows[seen_closed:]
-                seen_closed = len(closed_rows)
-                bal = live_data.get("balance", "-")
-                for row in new_rows:
-                    reason = str(row.get("exit_reason", "Closed")).strip()
-                    pnl_str = str(row.get("pnl", "0")).strip()
-                    try:
-                        pnl_val = float(pnl_str)
-                    except Exception:
-                        pnl_val = 0.0
-                    sym = row.get("symbol", "XAUUSD")
-                    direction = row.get("direction", "?")
-                    if reason == "TP" or pnl_val > 0:
-                        icon = "🎯"
-                        lbl = "ربح (هدف TP)" if reason == "TP" else f"ربح ({reason})"
-                        ascii_title = f"GoldBot: PROFIT {sym} {pnl_val:+.2f}$"
-                        tag = "trophy"
+            if live_changed:
+                # 1. Detect newly opened positions
+                for tkt, pos in current_tickets.items():
+                    if tkt not in seen_open:
+                        direction = pos.get("direction", "?")
+                        sym = pos.get("symbol", "XAUUSD")
+                        lots = pos.get("lots", 0)
+                        entry = pos.get("open_price", 0)
+                        sl = pos.get("sl", 0)
+                        tp = pos.get("tp", 0)
+                        strat = live_data.get("strategy", "")
+                        tf = str(live_data.get("timeframe", "")).replace("PERIOD_", "")
+                        body = (
+                            f"🟢 فتح صفقة جديدة #{tkt}\n"
+                            f"{sym} ({tf}) | {direction} | اللوت: {lots}\n"
+                            f"الدخول: {entry} | SL: {sl} | TP: {tp}\n"
+                            f"الاستراتيجية: {strat}"
+                        )
+                        record_alert("open", f"فتح صفقة {direction} {sym}", body)
+                        _dispatch_notifications(
+                            f"🟢 GoldBot: فتح {direction} {sym}",
+                            f"GoldBot: Open {direction} {sym}",
+                            body,
+                            tag=f"open-{tkt}",
+                            ntfy_tags="chart_with_upwards_trend",
+                        )
                     else:
-                        icon = "🛑"
-                        lbl = "خسارة (وقف SL)" if reason == "SL" else f"خسارة ({reason})"
-                        ascii_title = f"GoldBot: LOSS {sym} {pnl_val:+.2f}$"
-                        tag = "warning"
-                    body = (
-                        f"{icon} إغلاق صفقة — {lbl}\n"
-                        f"الرمز: {sym} | الاتجاه: {direction}\n"
-                        f"النتيجة: {pnl_val:+.2f}$ | الرصيد الحالي: {bal}$"
-                    )
-                    record_alert("win" if pnl_val > 0 else "loss", f"{icon} {lbl}", body)
-                    send_webpush(f"{icon} GoldBot: {lbl} ({pnl_val:+.2f}$)", body, tag=f"close-{row.get('ticket', '')}")
-                    send_ntfy(ascii_title, body, priority="high", tags=tag)
+                        # 2. Detect Breakeven lock-in (SL moved past entry into profit)
+                        if tkt not in breakeven_notified:
+                            d = str(pos.get("direction", "")).upper()
+                            op = float(pos.get("open_price") or 0.0)
+                            sl = float(pos.get("sl") or 0.0)
+                            pnl = float(pos.get("profit") or 0.0)
+                            secured = (d == "BUY" and sl >= op > 0) or (d == "SELL" and 0 < sl <= op)
+                            if secured:
+                                breakeven_notified.add(tkt)
+                                sym = pos.get("symbol", "XAUUSD")
+                                body = (
+                                    f"🛡️ تم تأمين الصفقة #{tkt} (بدون خسارة!)\n"
+                                    f"{sym} | {d} | الدخول: {op} ← الستوب الجديد: {sl}\n"
+                                    f"الربح العائم الآن: {pnl:+.2f}$"
+                                )
+                                record_alert("info", f"🛡️ تأمين صفقة {d} {sym}", body)
+                                _dispatch_notifications(
+                                    f"🛡️ GoldBot: تم تأمين {d} {sym}",
+                                    f"GoldBot: Breakeven {d} {sym}",
+                                    body,
+                                    tag=f"be-{tkt}",
+                                    ntfy_tags="shield",
+                                )
+
+                # Update open snapshot & prune closed tickets
+                seen_open = dict(current_tickets)
+                breakeven_notified = {t for t in breakeven_notified if t in current_tickets}
+
+            if csv_changed:
+                # 3. Detect newly closed trades with accurate labels & entry/exit prices
+                if len(closed_rows) < seen_closed:
+                    seen_closed = len(closed_rows)
+                if len(closed_rows) > seen_closed:
+                    new_rows = closed_rows[seen_closed:]
+                    seen_closed = len(closed_rows)
+                    bal = live_data.get("balance", "-")
+                    for row in new_rows:
+                        reason = str(row.get("exit_reason", "Closed")).strip()
+                        pnl_str = str(row.get("pnl", "0")).strip()
+                        try:
+                            pnl_val = float(pnl_str)
+                        except Exception:
+                            pnl_val = 0.0
+                        sym = row.get("symbol", "XAUUSD")
+                        direction = row.get("direction", "?")
+                        entry_px = row.get("entry_price", "-")
+                        exit_px = row.get("exit_price", "-")
+                        lots_val = row.get("lots", "-")
+                        if reason == "TP":
+                            icon = "🎯"
+                            lbl = "هدف TP"
+                            ascii_title = f"GoldBot: TP HIT {sym} {pnl_val:+.2f}$"
+                            tag = "trophy"
+                        elif pnl_val > 0 and reason == "SL":
+                            icon = "🛡️"
+                            lbl = "ربح (تأمين / وقف متحرك)"
+                            ascii_title = f"GoldBot: TRAIL PROFIT {sym} {pnl_val:+.2f}$"
+                            tag = "shield"
+                        elif pnl_val > 0:
+                            icon = "🎯"
+                            lbl = f"ربح ({reason})"
+                            ascii_title = f"GoldBot: PROFIT {sym} {pnl_val:+.2f}$"
+                            tag = "trophy"
+                        else:
+                            icon = "🛑"
+                            lbl = "وقف خسارة SL" if reason == "SL" else f"خسارة ({reason})"
+                            ascii_title = f"GoldBot: LOSS {sym} {pnl_val:+.2f}$"
+                            tag = "warning"
+                        body = (
+                            f"{icon} إغلاق صفقة — {lbl}\n"
+                            f"{sym} | {direction} | اللوت: {lots_val}\n"
+                            f"السعر: {entry_px} ← {exit_px}\n"
+                            f"النتيجة: {pnl_val:+.2f}$ | الرصيد: {bal}$"
+                        )
+                        record_alert("win" if pnl_val > 0 else "loss", f"{icon} {lbl}", body)
+                        _dispatch_notifications(
+                            f"{icon} GoldBot: {lbl} ({pnl_val:+.2f}$)",
+                            ascii_title,
+                            body,
+                            tag=f"close-{row.get('ticket', '')}",
+                            ntfy_tags=tag,
+                        )
         except Exception:
             pass
-        time.sleep(5)
+        time.sleep(1)
 
 
 def _relaunch_mt5_with_ini(ini_filename: str) -> Tuple[bool, str]:
