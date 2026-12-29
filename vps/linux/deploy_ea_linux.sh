@@ -72,17 +72,17 @@ if [ -n "${METAEDITOR_IN_CONTAINER}" ]; then
     EA_WIN="Z:${EA_CONTAINER//\//\\}"
   fi
   META_DIR="$(dirname "${METAEDITOR_IN_CONTAINER}")"
-  EA_LOG="${MQL5_DIR}/Experts/GoldBot/GoldBot_EA.log"
+  EA_LOG="${MQL5_DIR}/Experts/GoldBot/compile.log"
   META_LOG="$(dirname "${MQL5_DIR}")/logs/metaeditor.log"
-  echo "Compiling ${EA_WIN} inside container..."
-  rm -f "${EA_LOG}" "${MT5_CONFIG}/goldbot_compile.log"
+  echo "Compiling MQL5\\Experts\\GoldBot\\GoldBot_EA.mq5 inside container..."
+  rm -f "${EA_LOG}"
   docker exec -u abc -e HOME=/config -e WINEPREFIX=/config/.wine -e DISPLAY=:1 -w "${META_DIR}" goldbot-mt5 \
-    wine "${METAEDITOR_IN_CONTAINER}" "/compile:${EA_WIN}" "/log" 2>&1 || true
+    wine metaeditor64.exe '/compile:MQL5\Experts\GoldBot\GoldBot_EA.mq5' '/inc:MQL5' '/log:MQL5\Experts\GoldBot\compile.log' 2>&1 || true
   ls -la "${MQL5_DIR}/Experts/GoldBot/" || true
   for LOGF in "${EA_LOG}" "${META_LOG}"; do
     if [ -f "${LOGF}" ]; then
-      echo "--- $(basename "${LOGF}") (last 15 lines) ---"
-      python3 -c 'import sys; raw=open(sys.argv[1],"rb").read(); txt=raw.decode("utf-16-le","ignore") if b"\x00" in raw[:200] else raw.decode("utf-8","ignore"); print("\n".join([l.lstrip("\ufeff") for l in txt.splitlines() if l.strip()][-15:]))' "${LOGF}" || true
+      echo "--- $(basename "${LOGF}") (last 20 lines) ---"
+      python3 -c 'import sys; raw=open(sys.argv[1],"rb").read(); txt=raw.decode("utf-16-le","ignore") if b"\x00" in raw[:200] else raw.decode("utf-8","ignore"); print("\n".join([l.lstrip("\ufeff") for l in txt.splitlines() if l.strip()][-20:]))' "${LOGF}" || true
     fi
   done
 else
