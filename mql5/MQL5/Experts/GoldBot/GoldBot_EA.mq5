@@ -4,8 +4,8 @@
 //|              Mirrors Python cloud backtest engine & dashboard    |
 //+------------------------------------------------------------------+
 #property copyright "GoldBot Project"
-#property version   "2.30"
-#property description "Modular XAUUSD EA with Instant 5s Hot-Switch, Session Breakout, Trend Pullback, Mean Reversion + Risk Guards + Live Diagnostics"
+#property version   "2.31"
+#property description "Modular XAUUSD EA with Instant 5s Hot-Switch, Auto M1/M5 Scalping SL/TP, Breakeven + Trailing Stop & Live Diagnostics"
 
 #include <Trade\Trade.mqh>
 #include <GoldBot\Config.mqh>
@@ -30,6 +30,9 @@ input int                InpMaxSpreadPoints      = 100;                    // Ma
 input int                InpSlippagePoints       = 10;                     // Max deviation/slippage (points)
 input bool               InpBlockExtremeVol      = true;                   // Block NewsSpike (ATR ratio >= threshold)
 input double             InpExtremeAtrRatio      = 1.8;                    // Extreme ATR ratio threshold
+input bool               InpAutoTightM1M5        = true;                   // Auto-tighten SL/TP/Trailing on M1 & M5
+input double             InpBreakevenAtrMult     = 0.8;                    // Move SL to Breakeven at +ATR mult
+input int                InpBreakevenBufferPts   = 15;                     // Breakeven lock buffer (points)
 
 //--- Session Breakout Parameters
 input int                InpSB_AsianStartHour    = 0;                      // Asian Start Hour (UTC)
@@ -246,7 +249,8 @@ bool CheckLiveCommand()
 
    g_risk.Deinit();
    g_risk.Init(g_cfg);
-   InitActiveStrategy();
+   if(!InitActiveStrategy())
+      return true;
    g_last_bar_time = 0;
    Print("[GoldBot] Instant hot-switch applied in-place: ", g_strategy.Name(),
          " on ", g_cfg.symbol, " ", EnumToString(g_cfg.timeframe),
@@ -430,6 +434,38 @@ int OnInit()
    g_cfg.mr_sl_atr_mult           = InpMR_SlAtrMult;
    g_cfg.mr_tp_atr_mult           = InpMR_TpAtrMult;
    g_cfg.mr_trailing_atr_mult     = InpMR_TrailAtrMult;
+   g_cfg.breakeven_atr_mult       = InpBreakevenAtrMult;
+   g_cfg.breakeven_buffer_pts     = InpBreakevenBufferPts;
+
+   if(InpAutoTightM1M5)
+   {
+      if(g_cfg.timeframe == PERIOD_M1)
+      {
+         g_cfg.sb_sl_atr_mult       = 1.0;
+         g_cfg.sb_tp_atr_mult       = 1.6;
+         g_cfg.sb_trailing_atr_mult = 0.8;
+         g_cfg.tp_sl_atr_mult       = 1.0;
+         g_cfg.tp_tp_atr_mult       = 1.6;
+         g_cfg.tp_trailing_atr_mult = 0.8;
+         g_cfg.mr_sl_atr_mult       = 1.0;
+         g_cfg.mr_tp_atr_mult       = 1.4;
+         g_cfg.mr_trailing_atr_mult = 0.7;
+         g_cfg.breakeven_atr_mult   = 0.8;
+      }
+      else if(g_cfg.timeframe == PERIOD_M5)
+      {
+         g_cfg.sb_sl_atr_mult       = 1.2;
+         g_cfg.sb_tp_atr_mult       = 2.0;
+         g_cfg.sb_trailing_atr_mult = 1.0;
+         g_cfg.tp_sl_atr_mult       = 1.2;
+         g_cfg.tp_tp_atr_mult       = 2.0;
+         g_cfg.tp_trailing_atr_mult = 1.0;
+         g_cfg.mr_sl_atr_mult       = 1.2;
+         g_cfg.mr_tp_atr_mult       = 1.6;
+         g_cfg.mr_trailing_atr_mult = 0.9;
+         g_cfg.breakeven_atr_mult   = 0.9;
+      }
+   }
 
    LoadRuntimeOverride();
    g_last_bar_time = 0;
@@ -449,9 +485,11 @@ int OnInit()
       return INIT_FAILED;
 
    RefreshAndExportLive("Waiting for next bar / signal");
-   Print("[GoldBot] v2.30 Initialized strategy: ", g_strategy.Name(),
+   Print("[GoldBot] v2.31 Initialized strategy: ", g_strategy.Name(),
          " on ", g_cfg.symbol, " ", EnumToString(g_cfg.timeframe),
          " | Risk=", DoubleToString(g_cfg.risk_per_trade_pct, 2), "%",
+         " | SL=", DoubleToString(g_cfg.tp_sl_atr_mult, 1), "x TP=", DoubleToString(g_cfg.tp_tp_atr_mult, 1),
+         "x BE=", DoubleToString(g_cfg.breakeven_atr_mult, 1), "x Trail=", DoubleToString(g_active_trail_mult, 1), "x",
          " | Digits=", g_diag.digits, " Spread=", g_diag.spread_points,
          "/", g_diag.max_spread_points, " Bars=", g_diag.bars_count);
    return INIT_SUCCEEDED;
