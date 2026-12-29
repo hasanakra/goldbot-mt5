@@ -60,39 +60,69 @@ systemctl enable goldbot-panel.service
 systemctl restart goldbot-panel.service
 echo "goldbot-panel.service restarted: $(systemctl is-active goldbot-panel.service)"
 
-# 3. Install Caddy (free automatic Let's Encrypt HTTPS)
-if ! command -v caddy >/dev/null 2>&1; then
-  echo "Installing Caddy web server (free automatic HTTPS)..."
-  apt-get update -y -qq
-  apt-get install -y -qq debian-keyring debian-archive-keyring apt-transport-https curl gnupg
-  curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
-  curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' > /etc/apt/sources.list.d/caddy-stable.list
-  apt-get update -y -qq
-  apt-get install -y -qq caddy
-fi
+# 3. Check if an existing Docker Caddy container already owns port 443
+CADDY_CONTAINER="$(docker ps --format '{{.Names}} {{.Ports}}' 2>/dev/null | awk '/:443->443/ && tolower($1) ~ /caddy/ {print $1; exit}' || true)"
 
-# 4. Configure Caddyfile for free auto-HTTPS reverse proxy
-cat > /etc/caddy/Caddyfile <<EOF
+if [ -n "${CADDY_CONTAINER}" ]; then
+  echo "Detected existing Docker Caddy container on port 443: ${CADDY_CONTAINER}"
+  systemctl disable --now caddy >/dev/null 2>&1 || true
+  UPSTREAM_HOST="${PUBLIC_IP:-169.58.124.4}"
+  python3 - "${CADDY_CONTAINER}" "${DOMAIN}" "${UPSTREAM_HOST}" "${PANEL_PORT}" <<'PY'
+import json, pathlib, subprocess, sys
+container, domain, upstream_host, panel_port = sys.argv[1:5]
+mounts = json.loads(subprocess.check_output(["docker", "inspect", container, "--format", "{{json .Mounts}}"]))
+cf = None
+for m in mounts:
+    if m.get("Destination") == "/etc/caddy/Caddyfile":
+        cf = pathlib.Path(m["Source"])
+    elif m.get("Destination") == "/etc/caddy":
+        cf = pathlib.Path(m["Source"]) / "Caddyfile"
+if not cf or not cf.exists():
+    sys.exit(f"[ERROR] Could not locate mounted Caddyfile for {container}: {mounts}")
+txt = cf.read_text(encoding="utf-8", errors="ignore")
+if domain not in txt:
+    cf.with_suffix(".bak").write_text(txt, encoding="utf-8")
+    block = f"\n\n{domain} {{\n    encode gzip\n    reverse_proxy {upstream_host}:{panel_port}\n}}\n"
+    cf.write_text(txt.rstrip() + block, encoding="utf-8")
+    print(f"Added {domain} -> {upstream_host}:{panel_port} to {cf}")
+else:
+    print(f"{domain} already configured in {cf}")
+subprocess.run(["docker", "exec", container, "caddy", "reload", "--config", "/etc/caddy/Caddyfile"], check=True)
+print(f"Reloaded {container} successfully!")
+PY
+else
+  # Install standalone Caddy (free automatic Let's Encrypt HTTPS)
+  if ! command -v caddy >/dev/null 2>&1; then
+    echo "Installing Caddy web server (free automatic HTTPS)..."
+    apt-get update -y -qq
+    apt-get install -y -qq debian-keyring debian-archive-keyring apt-transport-https curl gnupg
+    curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+    curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' > /etc/apt/sources.list.d/caddy-stable.list
+    apt-get update -y -qq
+    apt-get install -y -qq caddy
+  fi
+
+  cat > /etc/caddy/Caddyfile <<EOF
 ${DOMAIN} {
     encode gzip
     reverse_proxy 127.0.0.1:${PANEL_PORT}
 }
 EOF
 
-# 5. Open HTTP (80) & HTTPS (443) for Let's Encrypt + browser access
-if command -v ufw >/dev/null 2>&1; then
-  if ufw status | grep -q "Status: active"; then
-    ufw allow 80/tcp >/dev/null || true
-    ufw allow 443/tcp >/dev/null || true
-    echo "Opened ports 80/tcp and 443/tcp in ufw."
+  if command -v ufw >/dev/null 2>&1; then
+    if ufw status | grep -q "Status: active"; then
+      ufw allow 80/tcp >/dev/null || true
+      ufw allow 443/tcp >/dev/null || true
+      echo "Opened ports 80/tcp and 443/tcp in ufw."
+    fi
   fi
+
+  systemctl enable caddy
+  systemctl restart caddy
 fi
 
-systemctl enable caddy
-systemctl restart caddy
-
 echo "Waiting for Let's Encrypt TLS certificate for https://${DOMAIN} ..."
-for i in $(seq 1 15); do
+for i in $(seq 1 20); do
   if curl -fsSL --max-time 6 "https://${DOMAIN}/manifest.json" >/dev/null 2>&1; then
     echo "=================================================================="
     echo "SUCCESS! GoldBot MT5 HTTPS PWA & Apple Web Push is LIVE!"
@@ -109,6 +139,4 @@ for i in $(seq 1 15); do
   sleep 2
 done
 
-echo "[WARN] Caddy is running ($(systemctl is-active caddy)), certificate may still be issuing."
-echo "Check status with: journalctl -u caddy -n 20 --no-pager"
-echo "URL: https://${DOMAIN}"
+echo "[WARN] Certificate may still be issuing. URL: https://${DOMAIN}"
