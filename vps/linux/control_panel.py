@@ -47,6 +47,7 @@ PUBLIC_PWA_PATHS = {
 try:
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric import ec
+    from py_vapid import Vapid
     from pywebpush import WebPushException, webpush
 
     WEBPUSH_AVAILABLE = True
@@ -244,7 +245,7 @@ def load_vapid_keys() -> dict | None:
         cfg = {
             "public_key": pub_b64,
             "private_pem": priv_pem,
-            "subject": "mailto:alerts@goldbot.local",
+            "subject": "mailto:alerts@goldbot-mt5.com",
         }
         WEBPUSH_CONFIG_FILE.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
         try:
@@ -325,6 +326,14 @@ def send_webpush(title: str, body: str, tag: str = "goldbot-alert", url: str = "
         return False, "لا يوجد أي جهاز مشترك في إشعارات التطبيق بعد."
 
     payload = json.dumps({"title": title, "body": body, "tag": tag, "url": url}, ensure_ascii=False)
+    try:
+        vapid_obj = Vapid.from_pem(vapid["private_pem"].encode("utf-8"))
+    except Exception as exc:
+        return False, f"تعذر قراءة مفتاح VAPID: {exc}"
+    subject = str(vapid.get("subject") or "mailto:alerts@goldbot-mt5.com")
+    if subject.endswith(".local"):
+        subject = "mailto:alerts@goldbot-mt5.com"
+
     sent = 0
     expired: set[str] = set()
     last_err = ""
@@ -338,8 +347,8 @@ def send_webpush(title: str, body: str, tag: str = "goldbot-alert", url: str = "
                 webpush(
                     subscription_info=sub_info,
                     data=payload,
-                    vapid_private_key=vapid["private_pem"],
-                    vapid_claims={"sub": vapid["subject"]},
+                    vapid_private_key=vapid_obj,
+                    vapid_claims={"sub": subject},
                     headers={"Urgency": "high"},
                     ttl=300,
                     timeout=15,
