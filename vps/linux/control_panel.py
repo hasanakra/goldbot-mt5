@@ -6,7 +6,10 @@ from __future__ import annotations
 import base64
 import csv
 import glob
+import hashlib
 import hmac
+import html
+import http.cookies
 import json
 import mimetypes
 import os
@@ -15,6 +18,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -584,14 +588,278 @@ def _relaunch_mt5_with_ini(ini_filename: str) -> Tuple[bool, str]:
     )
 
 
+SESSION_COOKIE_NAME = "goldbot_session"
+SESSION_MAX_AGE = 180 * 24 * 3600  # 180 days
+
+
+def _make_session_token(user: str, pw: str, ttl_seconds: int = SESSION_MAX_AGE) -> str:
+    exp_ts = int(time.time()) + ttl_seconds
+    payload = f"{user}:{exp_ts}"
+    key = hashlib.sha256(f"goldbot-session-v1:{user}:{pw}".encode("utf-8")).digest()
+    sig = hmac.new(key, payload.encode("utf-8"), hashlib.sha256).hexdigest()
+    return base64.urlsafe_b64encode(f"{payload}:{sig}".encode("utf-8")).decode("ascii")
+
+
+def _verify_session_token(token: str, expected_user: str, expected_pw: str) -> bool:
+    if not token or not expected_pw:
+        return False
+    try:
+        decoded = base64.urlsafe_b64decode(token.encode("ascii")).decode("utf-8")
+        user, exp_str, sig = decoded.rsplit(":", 2)
+        exp_ts = int(exp_str)
+    except Exception:
+        return False
+    if exp_ts <= int(time.time()):
+        return False
+    if not hmac.compare_digest(user, expected_user):
+        return False
+    key = hashlib.sha256(f"goldbot-session-v1:{expected_user}:{expected_pw}".encode("utf-8")).digest()
+    expected_sig = hmac.new(key, f"{user}:{exp_ts}".encode("utf-8"), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(sig, expected_sig)
+
+
+def _render_login_html(error_msg: str = "", next_url: str = "/?tab=live") -> bytes:
+    safe_next = next_url if (next_url.startswith("/") and not next_url.startswith("//")) else "/?tab=live"
+    err_block = (
+        f'<div class="err" role="alert">{html.escape(error_msg)}</div>'
+        if error_msg
+        else ""
+    )
+    page = f"""<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <title>تسجيل الدخول — GoldBot MT5</title>
+  <style>
+    :root {{ color-scheme: dark; }}
+    * {{ box-sizing: border-box; }}
+    body {{
+      margin: 0;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: radial-gradient(circle at top, #18223d 0%, #0b1020 65%);
+      color: #f3f6ff;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: max(28px, env(safe-area-inset-top)) 16px 32px;
+    }}
+    .card {{
+      width: 100%;
+      max-width: 400px;
+      background: rgba(17, 24, 46, 0.92);
+      border: 1px solid rgba(245, 196, 81, 0.25);
+      border-radius: 20px;
+      padding: 24px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }}
+    .brand {{
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }}
+    .brand img {{
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+    }}
+    .brand h1 {{
+      margin: 0;
+      font-size: 1.25rem;
+      color: #f5c451;
+    }}
+    .brand p {{
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: #9aa7c7;
+    }}
+    .field {{ margin-bottom: 14px; }}
+    label {{
+      display: block;
+      font-size: 0.9rem;
+      color: #cfd8f3;
+      margin-bottom: 6px;
+    }}
+    .pw-wrap {{
+      position: relative;
+      display: flex;
+      align-items: center;
+    }}
+    input[type="text"], input[type="password"] {{
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #0d1429;
+      color: #fff;
+      font-size: 16px;
+      outline: none;
+    }}
+    input[type="text"]:focus, input[type="password"]:focus {{
+      border-color: #f5c451;
+      box-shadow: 0 0 0 3px rgba(245, 196, 81, 0.18);
+    }}
+    .pw-toggle {{
+      position: absolute;
+      left: 10px;
+      background: transparent;
+      border: none;
+      color: #9aa7c7;
+      font-size: 0.82rem;
+      cursor: pointer;
+      padding: 6px 8px;
+    }}
+    .remember {{
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 12px 0 18px;
+      font-size: 0.9rem;
+      color: #cfd8f3;
+      cursor: pointer;
+    }}
+    .remember input {{ width: 18px; height: 18px; accent-color: #f5c451; }}
+    .submit-btn {{
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f5c451, #d99b26);
+      color: #0b1020;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }}
+    .err {{
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      margin-bottom: 14px;
+    }}
+    .note {{
+      margin-top: 14px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: #8896b8;
+    }}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">
+      <img src="/icon-192.png" alt="GoldBot MT5">
+      <div>
+        <h1>GoldBot MT5</h1>
+        <p>لوحة التحكم الحية وإشعارات الصفقات</p>
+      </div>
+    </div>
+    {err_block}
+    <form method="post" action="/login">
+      <input type="hidden" name="next" value="{html.escape(safe_next, quote=True)}">
+      <div class="field">
+        <label for="username">اسم المستخدم</label>
+        <input
+          type="text"
+          id="username"
+          name="username"
+          autocomplete="username"
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck="false"
+          enterkeyhint="next"
+          required
+        >
+      </div>
+      <div class="field">
+        <label for="current-password">كلمة المرور</label>
+        <div class="pw-wrap">
+          <input
+            type="password"
+            id="current-password"
+            name="password"
+            autocomplete="current-password"
+            enterkeyhint="done"
+            required
+          >
+          <button type="button" class="pw-toggle" id="pwToggle" aria-label="إظهار أو إخفاء كلمة المرور">إظهار</button>
+        </div>
+      </div>
+      <label class="remember" for="remember">
+        <input type="checkbox" id="remember" name="remember" value="1" checked>
+        <span>حفظ تسجيل الدخول على هذا الجهاز (180 يوم)</span>
+      </label>
+      <button type="submit" class="submit-btn">تسجيل الدخول</button>
+    </form>
+    <p class="note">بمجرد تسجيل الدخول، سيبقى التطبيق مفتوحاً تلقائياً على جهازك.</p>
+  </main>
+  <script>
+    const pwInput = document.getElementById("current-password");
+    const pwBtn = document.getElementById("pwToggle");
+    if (pwInput && pwBtn) {{
+      pwBtn.addEventListener("click", () => {{
+        const show = pwInput.type === "password";
+        pwInput.type = show ? "text" : "password";
+        pwBtn.textContent = show ? "إخفاء" : "إظهار";
+      }});
+    }}
+  </script>
+</body>
+</html>
+"""
+    return page.encode("utf-8")
+
+
 class ControlPanelHandler(BaseHTTPRequestHandler):
     def log_message(self, format: str, *args) -> None:  # noqa: A002
         return
+
+    def _is_https_request(self) -> bool:
+        proto = self.headers.get("X-Forwarded-Proto", "").split(",")[0].strip().lower()
+        return proto == "https"
+
+    def _session_cookie_header(self, token: str, max_age: int) -> str:
+        exp_dt = datetime.fromtimestamp(time.time() + max_age, tz=timezone.utc)
+        exp_str = exp_dt.strftime("%a, %d %b %Y %H:%M:%S GMT")
+        parts = [
+            f"{SESSION_COOKIE_NAME}={token}",
+            "Path=/",
+            f"Max-Age={max_age}",
+            f"Expires={exp_str}",
+            "HttpOnly",
+            "SameSite=Lax",
+        ]
+        if self._is_https_request():
+            parts.append("Secure")
+        return "; ".join(parts)
 
     def _is_authorized(self) -> bool:
         expected_user, expected_pw = get_credentials()
         if not expected_pw:
             return False
+
+        # 1. Persistent signed HttpOnly session cookie (ideal for iOS standalone PWA)
+        cookie_hdr = self.headers.get("Cookie", "")
+        if cookie_hdr:
+            try:
+                jar = http.cookies.SimpleCookie()
+                jar.load(cookie_hdr)
+                morsel = jar.get(SESSION_COOKIE_NAME)
+                if morsel and _verify_session_token(morsel.value, expected_user, expected_pw):
+                    return True
+            except Exception:
+                pass
+
+        # 2. HTTP Basic Auth fallback (for curl / API clients)
         auth = self.headers.get("Authorization", "")
         if not auth.startswith("Basic "):
             return False
@@ -602,12 +870,19 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
             return False
         return hmac.compare_digest(user, expected_user) and hmac.compare_digest(pw, expected_pw)
 
-    def _require_auth(self) -> None:
-        self.send_response(401)
-        self.send_header("WWW-Authenticate", 'Basic realm="GoldBot MT5 Control Panel"')
-        self.send_header("Content-Type", "text/plain; charset=utf-8")
+    def _require_auth(self, path: str = "") -> None:
+        if path.startswith("/api/") or path.startswith("/data/"):
+            self._send_json(401, {"ok": False, "error": "Authentication required"})
+            return
+        next_target = self.path if (self.path.startswith("/") and not self.path.startswith("//")) else "/?tab=live"
+        loc = "/login"
+        if next_target not in ("/", "/login", "/logout"):
+            loc = f"/login?next={urllib.parse.quote(next_target, safe='/?=&')}"
+        self.send_response(302)
+        self.send_header("Location", loc)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", "0")
         self.end_headers()
-        self.wfile.write(b"Authentication required")
 
     def _send_json(self, code: int, payload: dict) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -627,7 +902,8 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self) -> None:
-        path = self.path.split("?", 1)[0]
+        parsed = urllib.parse.urlsplit(self.path)
+        path = parsed.path
 
         if path in PUBLIC_PWA_PATHS:
             target = (DASHBOARD_DIR / path.lstrip("/")).resolve()
@@ -648,8 +924,31 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
                 self.wfile.write(body)
                 return
 
+        if path == "/login":
+            qs = urllib.parse.parse_qs(parsed.query)
+            next_url = (qs.get("next") or ["/?tab=live"])[0]
+            if self._is_authorized():
+                safe_next = next_url if (next_url.startswith("/") and not next_url.startswith("//")) else "/?tab=live"
+                self.send_response(302)
+                self.send_header("Location", safe_next)
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            self._send_bytes(200, _render_login_html("", next_url), "text/html; charset=utf-8")
+            return
+
+        if path == "/logout":
+            self.send_response(302)
+            self.send_header("Set-Cookie", self._session_cookie_header("", 0))
+            self.send_header("Location", "/login")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+
         if not self._is_authorized():
-            self._require_auth()
+            self._require_auth(path)
             return
 
         if path == "/api/health":
@@ -794,11 +1093,51 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
         self._send_bytes(200, target.read_bytes(), ctype)
 
     def do_POST(self) -> None:
-        if not self._is_authorized():
-            self._require_auth()
+        path = self.path.split("?", 1)[0]
+
+        if path == "/login":
+            expected_user, expected_pw = get_credentials()
+            try:
+                content_len = int(self.headers.get("Content-Length", "0"))
+                raw_body = self.rfile.read(min(content_len, 4096)).decode("utf-8", errors="ignore")
+                ctype = (self.headers.get("Content-Type") or "").lower()
+                if "application/json" in ctype:
+                    data = json.loads(raw_body)
+                    user = str(data.get("username") or "").strip()
+                    pw = str(data.get("password") or "")
+                    remember = bool(data.get("remember", True))
+                    next_url = str(data.get("next") or "/?tab=live")
+                else:
+                    form = urllib.parse.parse_qs(raw_body, keep_blank_values=True)
+                    user = (form.get("username") or [""])[0].strip()
+                    pw = (form.get("password") or [""])[0]
+                    remember = bool(form.get("remember"))
+                    next_url = (form.get("next") or ["/?tab=live"])[0]
+            except Exception:
+                user, pw, remember, next_url = "", "", True, "/?tab=live"
+
+            safe_next = next_url if (next_url.startswith("/") and not next_url.startswith("//")) else "/?tab=live"
+            if expected_pw and hmac.compare_digest(user, expected_user) and hmac.compare_digest(pw, expected_pw):
+                ttl = SESSION_MAX_AGE if remember else 24 * 3600
+                token = _make_session_token(expected_user, expected_pw, ttl_seconds=ttl)
+                self.send_response(303)
+                self.send_header("Set-Cookie", self._session_cookie_header(token, ttl))
+                self.send_header("Location", safe_next)
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+
+            self._send_bytes(
+                401,
+                _render_login_html("اسم المستخدم أو كلمة المرور غير صحيحة. حاول مرة أخرى.", safe_next),
+                "text/html; charset=utf-8",
+            )
             return
 
-        path = self.path.split("?", 1)[0]
+        if not self._is_authorized():
+            self._require_auth(path)
+            return
 
         if path == "/api/deploy-ea":
             ok, output = run_shell(["bash", str(SCRIPT_DIR / "deploy_ea_linux.sh")], timeout=180)
