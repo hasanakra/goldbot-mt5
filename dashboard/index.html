@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GoldBot MT5 — لوحة تحليل الاستراتيجيات</title>
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="GoldBot" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="stylesheet" href="styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
@@ -154,8 +156,23 @@
           <button id="btnConnectAccount" class="refresh-btn submit-btn" type="submit">🚀 ربط الحساب وتشغيل البوت</button>
         </form>
 
+        <div class="account-form" id="webPushSection">
+          <h3>📱 إشعارات تطبيق GoldBot المباشرة للآيفون والأندرويد (مجاني 100% — Apple Web Push)</h3>
+          <p class="muted" id="webPushStatus" style="margin:0 0 10px;font-size:0.84rem;">
+            جاري فحص دعم الإشعارات على هذا الجهاز...
+          </p>
+          <p class="muted" style="margin:0 0 10px;font-size:0.8rem;">
+            <strong>للآيفون (iOS 16.4+):</strong> افتح رابط <code>https://</code> في <strong>Safari</strong> ← اضغط زر المشاركة (⬆️) ← <strong>إضافة إلى الشاشة الرئيسية (Add to Home Screen)</strong> ← افتح تطبيق <strong>GoldBot</strong> من الشاشة الرئيسية واضغط الزر أدناه.
+          </p>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
+            <button id="btnEnablePush" class="refresh-btn" type="button">🔔 تفعيل إشعارات هذا الجهاز</button>
+            <button id="btnTestPush" class="refresh-btn" type="button">🚀 إرسال إشعار تجريبي للآيفون</button>
+            <button id="btnDisablePush" class="refresh-btn" type="button" style="display:none;">🔕 إلغاء الاشتراك</button>
+          </div>
+        </div>
+
         <div class="account-form" id="alertsSection">
-          <h3>🔔 تنبيهات الموبايل الفورية (iPhone & Android — مجاني مدى الحياة عبر ntfy)</h3>
+          <h3>🔔 إشعارات إضافية (اختياري — عبر ntfy)</h3>
           <p class="muted" style="margin:0 0 10px;font-size:0.82rem;">
             حمّل تطبيق <strong>ntfy</strong> المجاني ← اضغط <strong>+</strong> ← اشترك باسم القناة الخاصة أدناه ليصلك إشعار فوري عند فتح وإغلاق كل صفقة (هدف 🎯 / وقف خسارة 🛑).
           </p>

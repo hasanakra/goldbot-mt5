@@ -6,7 +6,8 @@
   let vpsPanelAvailable = false;
   let livePollTimer = null;
   let lastAlertId = 0;
-  let activeStrategyKey = "overview";
+  const initialTab = new URLSearchParams(window.location.search).get("tab");
+  let activeStrategyKey = initialTab === "live" ? "live" : "overview";
 
   function destroyChart(id) {
     if (chartInstances[id]) {
@@ -706,6 +707,146 @@
       }
 
       await refreshAlerts();
+
+      const setupWebPush = async () => {
+        const statusEl = document.getElementById("webPushStatus");
+        const btnEnable = document.getElementById("btnEnablePush");
+        const btnTest = document.getElementById("btnTestPush");
+        const btnDisable = document.getElementById("btnDisablePush");
+        if (!statusEl) return;
+
+        const urlBase64ToUint8Array = (base64String) => {
+          const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+          const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+          const rawData = window.atob(base64);
+          const outputArray = new Uint8Array(rawData.length);
+          for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+          return outputArray;
+        };
+
+        let serverKey = "";
+        let serverSubs = 0;
+        let serverAvail = false;
+        try {
+          const kr = await fetch("/api/push/public-key", { cache: "no-store" });
+          if (kr.ok) {
+            const kj = await kr.json();
+            serverAvail = Boolean(kj.available);
+            serverKey = kj.public_key || "";
+            serverSubs = kj.subscribers_count || 0;
+          }
+        } catch (_) {}
+
+        if (!window.isSecureContext) {
+          statusEl.textContent = "⚠️ هذا الرابط يعمل عبر http:// — افتح رابط https:// لتفعيل إشعارات الآيفون والأندرويد المباشرة.";
+          if (btnEnable) btnEnable.disabled = true;
+          return;
+        }
+        if (!serverAvail || !serverKey) {
+          statusEl.textContent = "⚠️ مكتبة الإشعارات (pywebpush) غير مفعلة على السيرفر بعد — شغّل setup_https_pwa.sh.";
+          if (btnEnable) btnEnable.disabled = true;
+          return;
+        }
+        if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+          statusEl.textContent = "📱 على الآيفون: اضغط زر المشاركة (⬆️) ← إضافة إلى الشاشة الرئيسية (Add to Home Screen)، ثم افتح تطبيق GoldBot من الشاشة الرئيسية لتفعيل الإشعارات.";
+          if (btnEnable) btnEnable.disabled = true;
+          return;
+        }
+
+        let reg = null;
+        try {
+          reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+          await navigator.serviceWorker.ready;
+        } catch (err) {
+          statusEl.textContent = `❌ تعذر تسجيل Service Worker: ${err.message}`;
+          return;
+        }
+
+        const updatePushState = async () => {
+          const sub = await reg.pushManager.getSubscription();
+          if (sub) {
+            statusEl.textContent = `✅ الإشعارات المباشرة مفعّلة على هذا الجهاز! (الأجهزة المشتركة: ${Math.max(serverSubs, 1)})`;
+            if (btnEnable) btnEnable.textContent = "✅ مفعّل على هذا الجهاز";
+            if (btnDisable) btnDisable.style.display = "inline-block";
+          } else {
+            statusEl.textContent = `🔔 جاهز للتفعيل — اضغط الزر أدناه لتفعيل إشعارات Apple/Android المباشرة. (الأجهزة المشتركة حالياً: ${serverSubs})`;
+            if (btnEnable) btnEnable.textContent = "🔔 تفعيل إشعارات هذا الجهاز";
+            if (btnDisable) btnDisable.style.display = "none";
+          }
+        };
+        await updatePushState();
+
+        if (btnEnable && !btnEnable.dataset.bound) {
+          btnEnable.dataset.bound = "1";
+          btnEnable.addEventListener("click", async () => {
+            if (out) { out.style.display = "block"; out.textContent = "⏳ جاري طلب إذن الإشعارات وتفعيل الجهاز..."; }
+            try {
+              const perm = await Notification.requestPermission();
+              if (perm !== "granted") {
+                if (out) out.textContent = "❌ تم رفض إذن الإشعارات — اسمح بالإشعارات لتطبيق GoldBot من إعدادات الآيفون.";
+                return;
+              }
+              let sub = await reg.pushManager.getSubscription();
+              if (!sub) {
+                sub = await reg.pushManager.subscribe({
+                  userVisibleOnly: true,
+                  applicationServerKey: urlBase64ToUint8Array(serverKey),
+                });
+              }
+              const r = await fetch("/api/push/subscribe", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(sub.toJSON()),
+              });
+              const j = await r.json();
+              if (j.subscribers_count !== undefined) serverSubs = j.subscribers_count;
+              if (out) out.textContent = (j.ok ? "" : "❌ ") + (j.output || j.error || "");
+              await updatePushState();
+            } catch (err) {
+              if (out) out.textContent = `❌ تعذر التفعيل: ${err.message}`;
+            }
+          });
+        }
+
+        if (btnDisable && !btnDisable.dataset.bound) {
+          btnDisable.dataset.bound = "1";
+          btnDisable.addEventListener("click", async () => {
+            try {
+              const sub = await reg.pushManager.getSubscription();
+              if (sub) {
+                await fetch("/api/push/unsubscribe", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ endpoint: sub.endpoint }),
+                });
+                await sub.unsubscribe();
+              }
+              serverSubs = Math.max(0, serverSubs - 1);
+              if (out) { out.style.display = "block"; out.textContent = "🔕 تم إلغاء اشتراك هذا الجهاز."; }
+              await updatePushState();
+            } catch (err) {
+              if (out) { out.style.display = "block"; out.textContent = `❌ خطأ: ${err.message}`; }
+            }
+          });
+        }
+
+        if (btnTest && !btnTest.dataset.bound) {
+          btnTest.dataset.bound = "1";
+          btnTest.addEventListener("click", async () => {
+            if (out) { out.style.display = "block"; out.textContent = "⏳ جاري إرسال إشعار Apple/Web Push تجريبي..."; }
+            try {
+              const r = await fetch("/api/push/test", { method: "POST" });
+              const j = await r.json();
+              if (out) out.textContent = (j.ok ? "✅ " : "❌ ") + (j.output || j.error || "");
+              await refreshAlerts();
+            } catch (err) {
+              if (out) out.textContent = `❌ خطأ: ${err.message}`;
+            }
+          });
+        }
+      };
+
+      await setupWebPush();
 
       const btnSaveAlerts = document.getElementById("btnSaveAlerts");
       const btnTestAlert = document.getElementById("btnTestAlert");

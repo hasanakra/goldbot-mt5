@@ -27,10 +27,31 @@ DASHBOARD_DIR = REPO_ROOT / "dashboard"
 MT5_CONFIG_DIR = SCRIPT_DIR / "mt5_config"
 ENV_FILE = SCRIPT_DIR / ".env"
 ALERTS_CONFIG_FILE = SCRIPT_DIR / "alerts_config.json"
+WEBPUSH_CONFIG_FILE = SCRIPT_DIR / "webpush_config.json"
+WEBPUSH_SUBS_FILE = SCRIPT_DIR / "webpush_subs.json"
 
 ALERTS_LOCK = threading.Lock()
+PUSH_LOCK = threading.Lock()
 RECENT_ALERTS: list[dict] = []
 ALERT_SEQ = 0
+
+PUBLIC_PWA_PATHS = {
+    "/manifest.json",
+    "/sw.js",
+    "/icon.svg",
+    "/icon-192.png",
+    "/icon-512.png",
+    "/apple-touch-icon.png",
+}
+
+try:
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from pywebpush import WebPushException, webpush
+
+    WEBPUSH_AVAILABLE = True
+except Exception:
+    WEBPUSH_AVAILABLE = False
 
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
@@ -181,6 +202,154 @@ def send_ntfy(title_ascii: str, body_utf8: str, priority: str = "default", tags:
     return False, last_err
 
 
+def load_vapid_keys() -> dict | None:
+    if not WEBPUSH_AVAILABLE:
+        return None
+    with PUSH_LOCK:
+        if WEBPUSH_CONFIG_FILE.exists():
+            try:
+                cfg = json.loads(WEBPUSH_CONFIG_FILE.read_text(encoding="utf-8"))
+                if cfg.get("private_pem") and cfg.get("public_key"):
+                    return cfg
+            except Exception:
+                pass
+        priv_key = ec.generate_private_key(ec.SECP256R1())
+        priv_pem = priv_key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption(),
+        ).decode("utf-8")
+        pub_bytes = priv_key.public_key().public_bytes(
+            encoding=serialization.Encoding.X962,
+            format=serialization.PublicFormat.UncompressedPoint,
+        )
+        pub_b64 = base64.urlsafe_b64encode(pub_bytes).rstrip(b"=").decode("ascii")
+        cfg = {
+            "public_key": pub_b64,
+            "private_pem": priv_pem,
+            "subject": "mailto:alerts@goldbot.local",
+        }
+        WEBPUSH_CONFIG_FILE.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+        try:
+            os.chmod(WEBPUSH_CONFIG_FILE, 0o600)
+        except Exception:
+            pass
+        return cfg
+
+
+def load_push_subs() -> list[dict]:
+    with PUSH_LOCK:
+        if not WEBPUSH_SUBS_FILE.exists():
+            return []
+        try:
+            data = json.loads(WEBPUSH_SUBS_FILE.read_text(encoding="utf-8"))
+            return data if isinstance(data, list) else []
+        except Exception:
+            return []
+
+
+def _write_push_subs(subs: list[dict]) -> None:
+    WEBPUSH_SUBS_FILE.write_text(json.dumps(subs, indent=2), encoding="utf-8")
+    try:
+        os.chmod(WEBPUSH_SUBS_FILE, 0o600)
+    except Exception:
+        pass
+
+
+def save_push_sub(sub: dict) -> int:
+    endpoint = str(sub.get("endpoint") or "").strip()
+    keys = sub.get("keys") or {}
+    if not endpoint or not keys.get("p256dh") or not keys.get("auth"):
+        raise ValueError("Invalid PushSubscription payload")
+    clean = {
+        "endpoint": endpoint,
+        "keys": {
+            "p256dh": str(keys["p256dh"]),
+            "auth": str(keys["auth"]),
+        },
+        "added_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+    }
+    with PUSH_LOCK:
+        subs = []
+        if WEBPUSH_SUBS_FILE.exists():
+            try:
+                raw = json.loads(WEBPUSH_SUBS_FILE.read_text(encoding="utf-8"))
+                if isinstance(raw, list):
+                    subs = [s for s in raw if s.get("endpoint") != endpoint]
+            except Exception:
+                subs = []
+        subs.append(clean)
+        _write_push_subs(subs)
+        return len(subs)
+
+
+def remove_push_sub(endpoint: str) -> int:
+    with PUSH_LOCK:
+        subs = []
+        if WEBPUSH_SUBS_FILE.exists():
+            try:
+                raw = json.loads(WEBPUSH_SUBS_FILE.read_text(encoding="utf-8"))
+                if isinstance(raw, list):
+                    subs = [s for s in raw if s.get("endpoint") != endpoint]
+            except Exception:
+                subs = []
+        _write_push_subs(subs)
+        return len(subs)
+
+
+def send_webpush(title: str, body: str, tag: str = "goldbot-alert", url: str = "/?tab=live") -> Tuple[bool, str]:
+    if not WEBPUSH_AVAILABLE:
+        return False, "مكتبة pywebpush غير مثبتة بعد — شغّل setup_https_pwa.sh"
+    vapid = load_vapid_keys()
+    if not vapid:
+        return False, "تعذر تحميل مفاتيح VAPID"
+    subs = load_push_subs()
+    if not subs:
+        return False, "لا يوجد أي جهاز مشترك في إشعارات التطبيق بعد."
+
+    payload = json.dumps({"title": title, "body": body, "tag": tag, "url": url}, ensure_ascii=False)
+    sent = 0
+    expired: set[str] = set()
+    last_err = ""
+
+    for sub in subs:
+        ep = sub.get("endpoint", "")
+        sub_info = {"endpoint": ep, "keys": sub.get("keys", {})}
+        delivered = False
+        for attempt in range(2):
+            try:
+                webpush(
+                    subscription_info=sub_info,
+                    data=payload,
+                    vapid_private_key=vapid["private_pem"],
+                    vapid_claims={"sub": vapid["subject"]},
+                    ttl=300,
+                    timeout=15,
+                )
+                delivered = True
+                break
+            except WebPushException as exc:
+                status = getattr(getattr(exc, "response", None), "status_code", None)
+                if status in (404, 410):
+                    expired.add(ep)
+                    break
+                last_err = str(exc)
+            except Exception as exc:
+                last_err = str(exc)
+            if attempt == 0:
+                time.sleep(1.5)
+        if delivered:
+            sent += 1
+
+    if expired:
+        for ep in expired:
+            remove_push_sub(ep)
+
+    if sent > 0:
+        return True, f"تم إرسال الإشعار المباشر بنجاح إلى {sent} جهاز (Apple/Web Push)."
+    return False, last_err or "تعذر الإرسال إلى الأجهزة المشتركة."
+
+
 def _trade_alert_watcher() -> None:
     seen_open: set[str] = set()
     seen_closed = 0
@@ -227,6 +396,7 @@ def _trade_alert_watcher() -> None:
                         f"الاستراتيجية: {strat}"
                     )
                     record_alert("open", f"فتح صفقة {direction} {sym}", body)
+                    send_webpush(f"🟢 GoldBot: فتح {direction} {sym}", body, tag=f"open-{tkt}")
                     send_ntfy(f"GoldBot: Open {direction} {sym}", body, priority="high", tags="chart_with_upwards_trend")
 
             # Clean closed tickets from seen_open
@@ -264,6 +434,7 @@ def _trade_alert_watcher() -> None:
                         f"النتيجة: {pnl_val:+.2f}$ | الرصيد الحالي: {bal}$"
                     )
                     record_alert("win" if pnl_val > 0 else "loss", f"{icon} {lbl}", body)
+                    send_webpush(f"{icon} GoldBot: {lbl} ({pnl_val:+.2f}$)", body, tag=f"close-{row.get('ticket', '')}")
                     send_ntfy(ascii_title, body, priority="high", tags=tag)
         except Exception:
             pass
@@ -335,11 +506,30 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self) -> None:
+        path = self.path.split("?", 1)[0]
+
+        if path in PUBLIC_PWA_PATHS:
+            target = (DASHBOARD_DIR / path.lstrip("/")).resolve()
+            if str(target).startswith(str(DASHBOARD_DIR.resolve())) and target.is_file():
+                ctype, _ = mimetypes.guess_type(str(target))
+                if not ctype:
+                    ctype = "application/octet-stream"
+                if ctype.startswith("text/") or ctype in ("application/javascript", "application/json"):
+                    ctype = f"{ctype}; charset=utf-8"
+                body = target.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Cache-Control", "no-cache")
+                if path == "/sw.js":
+                    self.send_header("Service-Worker-Allowed", "/")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+
         if not self._is_authorized():
             self._require_auth()
             return
-
-        path = self.path.split("?", 1)[0]
 
         if path == "/api/health":
             self._send_json(
@@ -348,7 +538,22 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
                     "panel": True,
                     "container_status": get_container_status(),
                     "vnc_port": 3000,
+                    "webpush_available": WEBPUSH_AVAILABLE,
                     "updated_at": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+                },
+            )
+            return
+
+        if path == "/api/push/public-key":
+            vapid = load_vapid_keys()
+            subs = load_push_subs()
+            self._send_json(
+                200,
+                {
+                    "ok": bool(vapid),
+                    "available": WEBPUSH_AVAILABLE,
+                    "public_key": vapid["public_key"] if vapid else "",
+                    "subscribers_count": len(subs),
                 },
             )
             return
@@ -488,6 +693,53 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
         if path == "/api/restart-mt5":
             ok, output = run_shell(["docker", "restart", "goldbot-mt5"], timeout=60)
             self._send_json(200 if ok else 500, {"ok": ok, "output": output})
+            return
+
+        if path == "/api/push/subscribe":
+            try:
+                content_len = int(self.headers.get("Content-Length", "0"))
+                payload = json.loads(self.rfile.read(min(content_len, 8192)).decode("utf-8"))
+                count = save_push_sub(payload)
+            except Exception as exc:
+                self._send_json(400, {"ok": False, "error": f"بيانات الاشتراك غير صالحة: {exc}"})
+                return
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "subscribers_count": count,
+                    "output": f"✅ تم تفعيل إشعارات الآيفون/المتصفح بنجاح! (إجمالي الأجهزة المشتركة: {count})",
+                },
+            )
+            return
+
+        if path == "/api/push/unsubscribe":
+            try:
+                content_len = int(self.headers.get("Content-Length", "0"))
+                payload = json.loads(self.rfile.read(min(content_len, 4096)).decode("utf-8"))
+                ep = str(payload.get("endpoint") or "").strip()
+                count = remove_push_sub(ep)
+            except Exception as exc:
+                self._send_json(400, {"ok": False, "error": str(exc)})
+                return
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "subscribers_count": count,
+                    "output": f"تم إلغاء اشتراك هذا الجهاز. (الأجهزة المتبقية: {count})",
+                },
+            )
+            return
+
+        if path == "/api/push/test":
+            msg = (
+                "🚀 إشعار تجريبي مباشر من تطبيق GoldBot MT5!\n"
+                "إشعارات Apple Web Push شغّالة 100% — سيصلك إشعار فوري عند فتح وإغلاق كل صفقة."
+            )
+            record_alert("info", "إشعار Web Push تجريبي", msg)
+            ok, info = send_webpush("🔔 GoldBot MT5: اختبار الإشعارات", msg, tag="goldbot-test")
+            self._send_json(200 if ok else 500, {"ok": ok, "output": info})
             return
 
         if path == "/api/alerts":

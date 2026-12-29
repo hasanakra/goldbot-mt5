@@ -3,5 +3,8 @@ __pycache__/
 .env
 vps/linux/.env
 vps/linux/alerts_config.json
+vps/linux/webpush_config.json
+vps/linux/webpush_subs.json
+vps/linux/.venv/
 vps/linux/mt5_config/
 .DS_Store
