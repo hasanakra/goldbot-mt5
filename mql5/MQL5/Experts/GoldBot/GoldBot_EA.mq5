@@ -4,8 +4,8 @@
 //|              Mirrors Python cloud backtest engine & dashboard    |
 //+------------------------------------------------------------------+
 #property copyright "GoldBot Project"
-#property version   "2.20"
-#property description "Modular XAUUSD EA with Session Breakout, Trend Pullback, Mean Reversion + Risk Guards + CSV Logger + Live Diagnostics JSON"
+#property version   "2.21"
+#property description "Modular XAUUSD EA with Session Breakout, Trend Pullback, Mean Reversion + Risk Guards + OnTimer Fallback + Live Diagnostics"
 
 #include <Trade\Trade.mqh>
 #include <GoldBot\Config.mqh>
@@ -71,7 +71,8 @@ CLiveStatusExporter g_live;
 CStrategyBase *g_strategy = NULL;
 SBotConfig     g_cfg;
 SLiveDiag      g_diag;
-datetime       g_last_bar_time = 0;
+datetime       g_last_bar_time    = 0;
+datetime       g_last_export_time = 0;
 
 // Active position telemetry for CSV logging
 double         g_active_trail_mult = 0.0;
@@ -108,6 +109,7 @@ void RefreshAndExportLive(string status_override = "")
 
    string strat_key = (g_strategy != NULL) ? g_strategy.Key() : "goldbot";
    g_live.Export(g_cfg, strat_key, g_diag);
+   g_last_export_time = TimeGMT();
 }
 
 bool HasOpenPosition()
@@ -123,107 +125,9 @@ bool HasOpenPosition()
    return false;
 }
 
-int OnInit()
+void ProcessMarketCheck()
 {
-   g_diag.Reset();
-   g_cfg.symbol                   = _Symbol;
-   g_cfg.timeframe                = Period();
-   g_cfg.strategy_mode            = InpStrategyMode;
-   g_cfg.magic_number             = InpMagicNumber;
-   g_cfg.broker_utc_offset_hours  = InpBrokerUtcOffsetHours;
-   g_cfg.risk_per_trade_pct       = InpRiskPerTradePct;
-   g_cfg.daily_loss_limit_pct     = InpDailyLossLimitPct;
-   g_cfg.max_drawdown_pct         = InpMaxDrawdownPct;
-   g_cfg.max_spread_points        = InpMaxSpreadPoints;
-   g_cfg.slippage_points          = InpSlippagePoints;
-   g_cfg.block_extreme_volatility = InpBlockExtremeVol;
-   g_cfg.extreme_atr_ratio        = InpExtremeAtrRatio;
-
-   g_cfg.sb_asian_start_hour      = InpSB_AsianStartHour;
-   g_cfg.sb_asian_end_hour        = InpSB_AsianEndHour;
-   g_cfg.sb_trade_start_hour      = InpSB_TradeStartHour;
-   g_cfg.sb_trade_end_hour        = InpSB_TradeEndHour;
-   g_cfg.sb_ema_period            = InpSB_EmaPeriod;
-   g_cfg.sb_sl_atr_mult           = InpSB_SlAtrMult;
-   g_cfg.sb_tp_atr_mult           = InpSB_TpAtrMult;
-   g_cfg.sb_trailing_atr_mult     = InpSB_TrailAtrMult;
-   g_cfg.sb_min_range_atr_mult    = 0.8;
-   g_cfg.sb_max_range_atr_mult    = 6.0;
-   g_cfg.sb_buffer_atr_mult       = 0.1;
-
-   g_cfg.tp_fast_ema              = InpTP_FastEma;
-   g_cfg.tp_slow_ema              = InpTP_SlowEma;
-   g_cfg.tp_rsi_period            = InpTP_RsiPeriod;
-   g_cfg.tp_rsi_buy_level         = InpTP_RsiBuyLevel;
-   g_cfg.tp_rsi_sell_level        = InpTP_RsiSellLevel;
-   g_cfg.tp_sl_atr_mult           = InpTP_SlAtrMult;
-   g_cfg.tp_tp_atr_mult           = InpTP_TpAtrMult;
-   g_cfg.tp_trailing_atr_mult     = InpTP_TrailAtrMult;
-
-   g_cfg.mr_bb_period             = InpMR_BbPeriod;
-   g_cfg.mr_bb_deviation          = InpMR_BbDeviation;
-   g_cfg.mr_rsi_period            = InpMR_RsiPeriod;
-   g_cfg.mr_rsi_oversold          = InpMR_RsiOversold;
-   g_cfg.mr_rsi_overbought        = InpMR_RsiOverbought;
-   g_cfg.mr_adx_period            = InpMR_AdxPeriod;
-   g_cfg.mr_adx_max               = InpMR_AdxMax;
-   g_cfg.mr_sl_atr_mult           = InpMR_SlAtrMult;
-   g_cfg.mr_tp_atr_mult           = InpMR_TpAtrMult;
-   g_cfg.mr_trailing_atr_mult     = InpMR_TrailAtrMult;
-
-   g_trade.SetExpertMagicNumber(g_cfg.magic_number);
-   g_trade.SetDeviationInPoints(g_cfg.slippage_points);
-   ConfigureFillingMode();
-
-   if(!g_risk.Init(g_cfg))
-      return INIT_FAILED;
-
-   g_logger.Init();
-   EventSetTimer(30);
-
-   switch(g_cfg.strategy_mode)
-   {
-      case STRAT_SESSION_BREAKOUT: g_strategy = new CStrategySessionBreakout(); break;
-      case STRAT_TREND_PULLBACK:   g_strategy = new CStrategyTrendPullback();   break;
-      case STRAT_MEAN_REVERSION:   g_strategy = new CStrategyMeanReversion();   break;
-   }
-
-   if(g_strategy == NULL || !g_strategy.Init(g_cfg))
-   {
-      Print("[GoldBot] Strategy initialization failed");
-      return INIT_FAILED;
-   }
-
-   RefreshAndExportLive("Waiting for next bar / signal");
-   Print("[GoldBot] v2.20 Initialized strategy: ", g_strategy.Name(),
-         " on ", g_cfg.symbol, " ", EnumToString(g_cfg.timeframe),
-         " | Digits=", g_diag.digits, " Spread=", g_diag.spread_points,
-         "/", g_diag.max_spread_points, " Bars=", g_diag.bars_count);
-   return INIT_SUCCEEDED;
-}
-
-void OnDeinit(const int reason)
-{
-   EventKillTimer();
-   if(g_strategy != NULL)
-   {
-      g_strategy.Deinit();
-      delete g_strategy;
-      g_strategy = NULL;
-   }
-   g_risk.Deinit();
-}
-
-void OnTimer()
-{
-   RefreshAndExportLive();
-}
-
-void OnTick()
-{
-   g_diag.ticks_count++;
-
-   // Manage trailing stop on every tick if a position is open
+   // Manage trailing stop if a position is open
    if(HasOpenPosition())
    {
       g_risk.ManageTrailingStop(g_trade, g_active_trail_mult);
@@ -232,7 +136,7 @@ void OnTick()
 
    // Evaluate new entries strictly once per closed bar
    datetime bar_time = iTime(g_cfg.symbol, g_cfg.timeframe, 0);
-   if(bar_time == g_last_bar_time)
+   if(bar_time == 0 || bar_time == g_last_bar_time)
       return;
    g_last_bar_time = bar_time;
    g_diag.bars_evaluated++;
@@ -331,6 +235,111 @@ void OnTick()
             " Lots=", DoubleToString(lots, 2), ")");
       RefreshAndExportLive("Order failed: " + g_diag.last_order_error);
    }
+}
+
+int OnInit()
+{
+   g_diag.Reset();
+   g_cfg.symbol                   = _Symbol;
+   g_cfg.timeframe                = Period();
+   g_cfg.strategy_mode            = InpStrategyMode;
+   g_cfg.magic_number             = InpMagicNumber;
+   g_cfg.broker_utc_offset_hours  = InpBrokerUtcOffsetHours;
+   g_cfg.risk_per_trade_pct       = InpRiskPerTradePct;
+   g_cfg.daily_loss_limit_pct     = InpDailyLossLimitPct;
+   g_cfg.max_drawdown_pct         = InpMaxDrawdownPct;
+   g_cfg.max_spread_points        = InpMaxSpreadPoints;
+   g_cfg.slippage_points          = InpSlippagePoints;
+   g_cfg.block_extreme_volatility = InpBlockExtremeVol;
+   g_cfg.extreme_atr_ratio        = InpExtremeAtrRatio;
+
+   g_cfg.sb_asian_start_hour      = InpSB_AsianStartHour;
+   g_cfg.sb_asian_end_hour        = InpSB_AsianEndHour;
+   g_cfg.sb_trade_start_hour      = InpSB_TradeStartHour;
+   g_cfg.sb_trade_end_hour        = InpSB_TradeEndHour;
+   g_cfg.sb_ema_period            = InpSB_EmaPeriod;
+   g_cfg.sb_sl_atr_mult           = InpSB_SlAtrMult;
+   g_cfg.sb_tp_atr_mult           = InpSB_TpAtrMult;
+   g_cfg.sb_trailing_atr_mult     = InpSB_TrailAtrMult;
+   g_cfg.sb_min_range_atr_mult    = 0.8;
+   g_cfg.sb_max_range_atr_mult    = 6.0;
+   g_cfg.sb_buffer_atr_mult       = 0.1;
+
+   g_cfg.tp_fast_ema              = InpTP_FastEma;
+   g_cfg.tp_slow_ema              = InpTP_SlowEma;
+   g_cfg.tp_rsi_period            = InpTP_RsiPeriod;
+   g_cfg.tp_rsi_buy_level         = InpTP_RsiBuyLevel;
+   g_cfg.tp_rsi_sell_level        = InpTP_RsiSellLevel;
+   g_cfg.tp_sl_atr_mult           = InpTP_SlAtrMult;
+   g_cfg.tp_tp_atr_mult           = InpTP_TpAtrMult;
+   g_cfg.tp_trailing_atr_mult     = InpTP_TrailAtrMult;
+
+   g_cfg.mr_bb_period             = InpMR_BbPeriod;
+   g_cfg.mr_bb_deviation          = InpMR_BbDeviation;
+   g_cfg.mr_rsi_period            = InpMR_RsiPeriod;
+   g_cfg.mr_rsi_oversold          = InpMR_RsiOversold;
+   g_cfg.mr_rsi_overbought        = InpMR_RsiOverbought;
+   g_cfg.mr_adx_period            = InpMR_AdxPeriod;
+   g_cfg.mr_adx_max               = InpMR_AdxMax;
+   g_cfg.mr_sl_atr_mult           = InpMR_SlAtrMult;
+   g_cfg.mr_tp_atr_mult           = InpMR_TpAtrMult;
+   g_cfg.mr_trailing_atr_mult     = InpMR_TrailAtrMult;
+
+   SymbolSelect(g_cfg.symbol, true);
+   g_trade.SetExpertMagicNumber(g_cfg.magic_number);
+   g_trade.SetDeviationInPoints(g_cfg.slippage_points);
+   ConfigureFillingMode();
+
+   if(!g_risk.Init(g_cfg))
+      return INIT_FAILED;
+
+   g_logger.Init();
+   EventSetTimer(5);
+
+   switch(g_cfg.strategy_mode)
+   {
+      case STRAT_SESSION_BREAKOUT: g_strategy = new CStrategySessionBreakout(); break;
+      case STRAT_TREND_PULLBACK:   g_strategy = new CStrategyTrendPullback();   break;
+      case STRAT_MEAN_REVERSION:   g_strategy = new CStrategyMeanReversion();   break;
+   }
+
+   if(g_strategy == NULL || !g_strategy.Init(g_cfg))
+   {
+      Print("[GoldBot] Strategy initialization failed");
+      return INIT_FAILED;
+   }
+
+   RefreshAndExportLive("Waiting for next bar / signal");
+   Print("[GoldBot] v2.21 Initialized strategy: ", g_strategy.Name(),
+         " on ", g_cfg.symbol, " ", EnumToString(g_cfg.timeframe),
+         " | Digits=", g_diag.digits, " Spread=", g_diag.spread_points,
+         "/", g_diag.max_spread_points, " Bars=", g_diag.bars_count);
+   return INIT_SUCCEEDED;
+}
+
+void OnDeinit(const int reason)
+{
+   EventKillTimer();
+   if(g_strategy != NULL)
+   {
+      g_strategy.Deinit();
+      delete g_strategy;
+      g_strategy = NULL;
+   }
+   g_risk.Deinit();
+}
+
+void OnTimer()
+{
+   ProcessMarketCheck();
+   if(TimeGMT() - g_last_export_time >= 20)
+      RefreshAndExportLive();
+}
+
+void OnTick()
+{
+   g_diag.ticks_count++;
+   ProcessMarketCheck();
 }
 
 void OnTradeTransaction(
