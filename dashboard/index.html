@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GoldBot MT5 — لوحة تحليل الاستراتيجيات</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="stylesheet" href="styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 </head>
@@ -16,7 +21,10 @@
         <p class="subtitle" id="metaSubtitle">جاري تحميل البيانات...</p>
       </div>
     </div>
-    <div class="badges" id="metaBadges"></div>
+    <div class="topbar-actions">
+      <div class="badges" id="metaBadges"></div>
+      <button id="refreshBtn" class="refresh-btn" type="button">🔄 تحديث</button>
+    </div>
   </header>
 
   <div class="source-banner" id="sourceBanner"></div>

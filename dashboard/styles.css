@@ -282,10 +282,110 @@ tbody tr:hover { background: rgba(56, 189, 248, 0.05); }
 .pill.sell { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
 .pill.spike { background: rgba(239, 68, 68, 0.25); color: #fecaca; border: 1px solid rgba(239,68,68,0.45); }
 
+.topbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.refresh-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.14);
+  color: #fde68a;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.refresh-btn:hover {
+  background: rgba(245, 158, 11, 0.28);
+}
+
 .footer {
   text-align: center;
   padding: 18px;
   color: var(--muted);
   font-size: 0.8rem;
   border-top: 1px solid var(--border);
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    padding: 14px 16px;
+    gap: 10px;
+  }
+
+  .topbar h1 { font-size: 1.05rem; }
+  .subtitle { font-size: 0.78rem; }
+
+  .topbar-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .refresh-btn {
+    min-height: 40px;
+    padding: 8px 14px;
+  }
+
+  .source-banner {
+    margin: 10px 14px 0;
+    font-size: 0.8rem;
+    padding: 8px 12px;
+  }
+
+  .tabs {
+    padding: 12px 14px 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .tabs::-webkit-scrollbar { display: none; }
+
+  .tab-btn {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 0.84rem;
+    white-space: nowrap;
+  }
+
+  .container {
+    padding: 12px 14px 28px;
+  }
+
+  .card {
+    padding: 14px 14px;
+    border-radius: 12px;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kpi .value { font-size: 1.02rem; }
+
+  .chart-box { height: 220px; }
+  .chart-box.tall { height: 250px; }
+
+  .filters {
+    width: 100%;
+  }
+
+  .filters select {
+    flex: 1 1 calc(50% - 4px);
+    min-height: 44px;
+    font-size: 0.85rem;
+  }
+
+  th, td {
+    padding: 8px 9px;
+    font-size: 0.8rem;
+  }
 }

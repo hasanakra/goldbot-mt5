@@ -20,11 +20,34 @@
     return Number(v) > 0 ? "pos" : Number(v) < 0 ? "neg" : "";
   }
 
-  async function loadData() {
-    if (window.BACKTEST_RESULTS) return window.BACKTEST_RESULTS;
-    const res = await fetch("data/results.json");
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.json();
+  async function loadData(forceFresh = false) {
+    if (!forceFresh && window.BACKTEST_RESULTS) return window.BACKTEST_RESULTS;
+    const url = forceFresh ? `data/results.json?t=${Date.now()}` : "data/results.json";
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } catch (err) {
+      if (window.BACKTEST_RESULTS) return window.BACKTEST_RESULTS;
+      throw err;
+    }
+  }
+
+  function renderActiveView() {
+    if (!reportData) return;
+    renderMeta(reportData.meta);
+    renderTabs(reportData.strategies);
+    if (activeStrategyKey === "overview") {
+      document.getElementById("overviewView").classList.add("active");
+      document.getElementById("detailView").classList.remove("active");
+      renderOverview(reportData);
+    } else {
+      const strat = reportData.strategies.find((s) => s.key === activeStrategyKey) || reportData.strategies[0];
+      activeStrategyKey = strat.key;
+      document.getElementById("overviewView").classList.remove("active");
+      document.getElementById("detailView").classList.add("active");
+      renderDetail(strat);
+    }
   }
 
   function renderMeta(meta) {
@@ -339,12 +362,27 @@
     renderTradesTable(strat);
   }
 
-  loadData()
+  const refreshBtn = document.getElementById("refreshBtn");
+  if (refreshBtn) {
+    refreshBtn.addEventListener("click", async () => {
+      refreshBtn.disabled = true;
+      refreshBtn.textContent = "⏳ جاري التحديث...";
+      try {
+        reportData = await loadData(true);
+        renderActiveView();
+      } catch (err) {
+        console.error("Refresh failed:", err);
+      } finally {
+        refreshBtn.disabled = false;
+        refreshBtn.textContent = "🔄 تحديث";
+      }
+    });
+  }
+
+  loadData(false)
     .then((data) => {
       reportData = data;
-      renderMeta(data.meta);
-      renderTabs(data.strategies);
-      renderOverview(data);
+      renderActiveView();
     })
     .catch((err) => {
       document.getElementById("metaSubtitle").textContent = `خطأ في تحميل البيانات: ${err.message}`;
