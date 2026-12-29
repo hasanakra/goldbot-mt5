@@ -607,7 +607,8 @@
     }
   }
 
-  Promise.all([loadData(false), loadLiveStatus(false)])
+  const isHttp = window.location.protocol !== "file:";
+  Promise.all([loadData(isHttp), loadLiveStatus(isHttp)])
     .then(([data, live]) => {
       reportData = data;
       liveStatus = live;
