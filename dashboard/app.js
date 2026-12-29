@@ -508,6 +508,47 @@
         restartBtn.addEventListener("click", () => runAction("/api/restart-mt5", "جاري إعادة تشغيل حاوية MT5"));
       }
 
+      const quickTfSel = document.getElementById("quickTimeframe");
+      const quickSymInput = document.getElementById("quickSymbol");
+      if (quickTfSel && liveStatus && liveStatus.timeframe) {
+        const cleanTf = String(liveStatus.timeframe).replace("PERIOD_", "").toUpperCase();
+        if ([...quickTfSel.options].some((o) => o.value === cleanTf)) quickTfSel.value = cleanTf;
+      }
+      if (quickSymInput && liveStatus && liveStatus.symbol) {
+        quickSymInput.value = liveStatus.symbol;
+      }
+
+      const changeTfBtn = document.getElementById("btnChangeTf");
+      if (changeTfBtn && !changeTfBtn.dataset.bound) {
+        changeTfBtn.dataset.bound = "1";
+        changeTfBtn.addEventListener("click", async () => {
+          const timeframe = quickTfSel ? quickTfSel.value : "H1";
+          const symbol = quickSymInput ? (quickSymInput.value.trim().toUpperCase() || "XAUUSD") : "XAUUSD";
+          changeTfBtn.disabled = true;
+          if (out) {
+            out.style.display = "block";
+            out.textContent = `⏳ جاري تغيير الفريم إلى ${timeframe} (${symbol})...`;
+          }
+          try {
+            const r = await fetch("/api/change-timeframe", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ timeframe, symbol }),
+            });
+            const j = await r.json();
+            if (out) out.textContent = (j.ok ? "✅ " : "❌ ") + (j.output || j.error || "");
+            setTimeout(async () => {
+              liveStatus = await loadLiveStatus(true);
+              renderLiveView(liveStatus);
+            }, 15000);
+          } catch (err) {
+            if (out) out.textContent = `❌ تعذر تغيير الفريم: ${err.message}`;
+          } finally {
+            changeTfBtn.disabled = false;
+          }
+        });
+      }
+
       const accForm = document.getElementById("connectAccountForm");
       if (accForm && !accForm.dataset.bound) {
         accForm.dataset.bound = "1";

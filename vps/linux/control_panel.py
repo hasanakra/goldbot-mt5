@@ -11,6 +11,7 @@ import mimetypes
 import os
 import subprocess
 import sys
+import time
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -47,8 +48,15 @@ def get_credentials() -> Tuple[str, str]:
 
 
 def find_first(pattern: str) -> str | None:
-    matches = glob.glob(str(MT5_CONFIG_DIR / pattern), recursive=True)
-    return matches[0] if matches else None
+    target_suffix = pattern.replace("**/", "").replace("\\", "/")
+    if not MT5_CONFIG_DIR.exists():
+        return None
+    for dirpath, _dirnames, filenames in os.walk(MT5_CONFIG_DIR):
+        for fname in filenames:
+            full = os.path.join(dirpath, fname)
+            if full.replace("\\", "/").endswith(target_suffix):
+                return full
+    return None
 
 
 def get_container_status() -> str:
@@ -72,6 +80,28 @@ def run_shell(cmd: list[str], timeout: int = 120) -> Tuple[bool, str]:
         return res.returncode == 0, output[-4000:]
     except Exception as exc:
         return False, str(exc)
+
+
+def _relaunch_mt5_with_ini(ini_filename: str) -> Tuple[bool, str]:
+    subprocess.run(
+        ["docker", "exec", "-u", "abc", "goldbot-mt5", "pkill", "-f", "terminal64.exe"],
+        capture_output=True,
+        timeout=10,
+    )
+    time.sleep(3)
+    return run_shell(
+        [
+            "docker", "exec", "-d",
+            "-u", "abc",
+            "-e", "HOME=/config",
+            "-e", "WINEPREFIX=/config/.wine",
+            "-e", "DISPLAY=:1",
+            "-w", "/config/.wine/drive_c/Program Files/MetaTrader 5",
+            "goldbot-mt5",
+            "wine", "terminal64.exe", f"/config:Z:\\\\config\\\\{ini_filename}",
+        ],
+        timeout=20,
+    )
 
 
 class ControlPanelHandler(BaseHTTPRequestHandler):
@@ -198,6 +228,56 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
             self._send_json(200 if ok else 500, {"ok": ok, "output": output})
             return
 
+        if path == "/api/change-timeframe":
+            try:
+                content_len = int(self.headers.get("Content-Length", "0"))
+                if content_len <= 0 or content_len > 2048:
+                    self._send_json(400, {"ok": False, "error": "Invalid request body size"})
+                    return
+                payload = json.loads(self.rfile.read(content_len).decode("utf-8"))
+            except Exception:
+                self._send_json(400, {"ok": False, "error": "Invalid JSON payload"})
+                return
+
+            symbol = str(payload.get("symbol", "XAUUSD")).strip().upper() or "XAUUSD"
+            timeframe = str(payload.get("timeframe", "H1")).strip().upper() or "H1"
+            if timeframe not in ("M1", "M5", "M15", "M30", "H1", "H4", "D1"):
+                self._send_json(400, {"ok": False, "error": "فريم غير صالح."})
+                return
+
+            ini_content = (
+                "[Experts]\n"
+                "AllowLiveTrading=1\n"
+                "AllowDllImport=0\n"
+                "Enabled=1\n"
+                "\n"
+                "[StartUp]\n"
+                "Expert=GoldBot\\GoldBot_EA\n"
+                f"Symbol={symbol}\n"
+                f"Period={timeframe}\n"
+            )
+            MT5_CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+            ini_path = MT5_CONFIG_DIR / "goldbot_attach.ini"
+            ini_path.write_text(ini_content, encoding="utf-8")
+            try:
+                os.chown(ini_path, 911, 911)
+            except Exception:
+                pass
+            os.chmod(ini_path, 0o644)
+
+            ok, out = _relaunch_mt5_with_ini("goldbot_attach.ini")
+            if ok:
+                self._send_json(
+                    200,
+                    {
+                        "ok": True,
+                        "output": f"تم تغيير الفريم إلى {timeframe} للرمز {symbol} على الحساب المربوط حالياً. انتظر 15 ثانية لتحديث الحالة الحية.",
+                    },
+                )
+            else:
+                self._send_json(500, {"ok": False, "output": f"تعذر إعادة تشغيل MT5 على الفريم الجديد: {out}"})
+            return
+
         if path == "/api/connect-account":
             try:
                 content_len = int(self.headers.get("Content-Length", "0"))
@@ -247,6 +327,10 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
             MT5_CONFIG_DIR.mkdir(parents=True, exist_ok=True)
             ini_path = MT5_CONFIG_DIR / "goldbot_startup.ini"
             ini_path.write_text(ini_content, encoding="utf-8")
+            try:
+                os.chown(ini_path, 911, 911)
+            except Exception:
+                pass
             os.chmod(ini_path, 0o600)
 
             term_check = subprocess.run(
@@ -257,18 +341,7 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
             )
             term_path = term_check.stdout.strip()
             if term_path:
-                subprocess.run(
-                    ["docker", "exec", "goldbot-mt5", "bash", "-lc", "pkill -f terminal64.exe || true"],
-                    capture_output=True,
-                    timeout=10,
-                )
-                ok, out = run_shell(
-                    [
-                        "docker", "exec", "-d", "goldbot-mt5", "bash", "-lc",
-                        f"DISPLAY=:0 wine '{term_path}' /config:Z:\\\\config\\\\goldbot_startup.ini",
-                    ],
-                    timeout=20,
-                )
+                ok, out = _relaunch_mt5_with_ini("goldbot_startup.ini")
                 if ok:
                     self._send_json(
                         200,
