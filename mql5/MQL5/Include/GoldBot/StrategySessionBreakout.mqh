@@ -20,7 +20,9 @@ private:
       rng_low  = DBL_MAX;
       bool found = false;
 
-      int lookback = 200;
+      int tf_secs  = PeriodSeconds(m_cfg.timeframe);
+      int tf_mins  = MathMax(1, tf_secs / 60);
+      int lookback = MathMax(200, (24 * 60) / tf_mins + 20);
       for(int i = 1; i < lookback; i++)
       {
          datetime bt = iTime(m_cfg.symbol, m_cfg.timeframe, i);
@@ -115,6 +117,24 @@ public:
       }
 
       return false;
+   }
+
+   virtual string Diagnostics() const override
+   {
+      datetime bar_time = iTime(m_cfg.symbol, m_cfg.timeframe, 1);
+      int hour_utc      = GetUtcHour(bar_time);
+      datetime today    = GetUtcDate(bar_time);
+      double rng_high = 0.0, rng_low = 0.0;
+      bool has_rng = CalcAsianRange(today, rng_high, rng_low);
+      double ema_val = GetBufVal(m_ema_handle, 0, 1);
+      string win_str = (hour_utc >= m_cfg.sb_trade_start_hour && hour_utc <= m_cfg.sb_trade_end_hour)
+                       ? "IN_WINDOW"
+                       : StringFormat("OUT_OF_WINDOW (now %02d UTC, trade %02d-%02d UTC)",
+                                      hour_utc, m_cfg.sb_trade_start_hour, m_cfg.sb_trade_end_hour);
+      if(!has_rng)
+         return StringFormat("%s | Asian range not ready yet", win_str);
+      return StringFormat("%s | Asian=[%.2f..%.2f] | EMA200=%.2f",
+                          win_str, rng_low, rng_high, (ema_val == EMPTY_VALUE ? 0.0 : ema_val));
    }
 };
 

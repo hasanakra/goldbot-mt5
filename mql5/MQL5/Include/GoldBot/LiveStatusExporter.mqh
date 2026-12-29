@@ -24,7 +24,7 @@ private:
 public:
    CLiveStatusExporter() : m_file_path("GoldBot\\live_status.json") {}
 
-   void Export(const SBotConfig &cfg, string strategy_key)
+   void Export(const SBotConfig &cfg, string strategy_key, const SLiveDiag &diag)
    {
       string   server       = AccountInfoString(ACCOUNT_SERVER);
       long     login        = AccountInfoInteger(ACCOUNT_LOGIN);
@@ -87,9 +87,29 @@ public:
       }
       pos_json += "]";
 
+      string diag_json = StringFormat(
+         "{\"bid\":%.3f,\"ask\":%.3f,\"digits\":%d,\"spread_points\":%I64d,"
+         "\"max_spread_points\":%I64d,\"bars_count\":%d,\"ticks_count\":%I64d,"
+         "\"bars_evaluated\":%I64d,\"atr_ratio\":%.2f,\"status\":\"%s\","
+         "\"strategy_diag\":\"%s\",\"last_order_error\":\"%s\"}",
+         diag.bid,
+         diag.ask,
+         diag.digits,
+         diag.spread_points,
+         diag.max_spread_points,
+         diag.bars_count,
+         diag.ticks_count,
+         diag.bars_evaluated,
+         diag.atr_ratio,
+         JsonEscape(diag.diag_status),
+         JsonEscape(diag.strategy_diag),
+         JsonEscape(diag.last_order_error)
+      );
+
       string json = StringFormat(
          "{\n"
          "  \"connected\": true,\n"
+         "  \"ea_version\": \"2.20\",\n"
          "  \"updated_at_utc\": \"%s\",\n"
          "  \"broker_server\": \"%s\",\n"
          "  \"account_login\": %I64d,\n"
@@ -105,6 +125,7 @@ public:
          "  \"symbol\": \"%s\",\n"
          "  \"timeframe\": \"%s\",\n"
          "  \"strategy\": \"%s\",\n"
+         "  \"diagnostics\": %s,\n"
          "  \"open_positions\": %s\n"
          "}\n",
          updated_str,
@@ -122,6 +143,7 @@ public:
          JsonEscape(cfg.symbol),
          EnumToString(cfg.timeframe),
          JsonEscape(strategy_key),
+         diag_json,
          pos_json
       );
 

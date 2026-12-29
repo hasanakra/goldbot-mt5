@@ -89,4 +89,36 @@ struct SBotConfig
    double             mr_trailing_atr_mult;
 };
 
+struct SLiveDiag
+{
+   double bid;
+   double ask;
+   int    digits;
+   long   spread_points;
+   long   max_spread_points;
+   int    bars_count;
+   long   ticks_count;
+   long   bars_evaluated;
+   double atr_ratio;
+   string diag_status;
+   string strategy_diag;
+   string last_order_error;
+
+   void Reset()
+   {
+      bid               = 0.0;
+      ask               = 0.0;
+      digits            = 2;
+      spread_points     = 0;
+      max_spread_points = 0;
+      bars_count        = 0;
+      ticks_count       = 0;
+      bars_evaluated    = 0;
+      atr_ratio         = 1.0;
+      diag_status       = "Initializing";
+      strategy_diag     = "";
+      last_order_error  = "";
+   }
+};
+
 #endif // __GOLDBOT_CONFIG_MQH__

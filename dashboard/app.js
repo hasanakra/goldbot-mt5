@@ -86,6 +86,43 @@
       )
       .join("");
 
+    const diagBox = document.getElementById("liveDiagBox");
+    if (diagBox) {
+      const d = data.diagnostics;
+      if (isConnected && d && typeof d === "object") {
+        const esc = (s) =>
+          String(s ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+        const spreadHigh = d.max_spread_points > 0 && d.spread_points > d.max_spread_points;
+        const spreadColor = spreadHigh ? "#ef4444" : "#10b981";
+        const errHtml = d.last_order_error
+          ? `<div style="margin-top:6px;color:#ef4444;"><strong>⚠️ آخر خطأ أمر:</strong> <span dir="ltr">${esc(d.last_order_error)}</span></div>`
+          : "";
+        diagBox.style.display = "block";
+        diagBox.innerHTML =
+          `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:6px;">` +
+          `<strong>🩺 تشخيص الإكسبرت الحي (v${esc(data.ea_version || "2.20")})</strong>` +
+          `<span dir="ltr" style="color:var(--gold);">${esc(d.status || "Monitoring")}</span>` +
+          `</div>` +
+          `<div style="display:flex;flex-wrap:wrap;gap:12px;color:var(--muted);" dir="ltr">` +
+          `<span>Bid/Ask: <strong style="color:var(--text);">${Number(d.bid || 0).toFixed(d.digits || 2)} / ${Number(d.ask || 0).toFixed(d.digits || 2)}</strong></span>` +
+          `<span>Spread: <strong style="color:${spreadColor};">${d.spread_points ?? "-"} / ${d.max_spread_points ?? "-"} pts</strong></span>` +
+          `<span>Bars: <strong style="color:var(--text);">${d.bars_count ?? "-"}</strong></span>` +
+          `<span>Ticks: <strong style="color:var(--text);">${d.ticks_count ?? 0}</strong></span>` +
+          `<span>Evaluated: <strong style="color:var(--text);">${d.bars_evaluated ?? 0}</strong></span>` +
+          `<span>ATR Ratio: <strong style="color:var(--text);">${Number(d.atr_ratio || 0).toFixed(2)}x</strong></span>` +
+          `</div>` +
+          (d.strategy_diag
+            ? `<div style="margin-top:6px;color:var(--text);font-family:monospace;font-size:0.8rem;" dir="ltr">${esc(d.strategy_diag)}</div>`
+            : "") +
+          errHtml;
+      } else {
+        diagBox.style.display = "none";
+      }
+    }
+
     const tbody = document.querySelector("#openPositionsTable tbody");
     const positions = Array.isArray(data.open_positions) ? data.open_positions : [];
     if (positions.length === 0) {
@@ -552,6 +589,7 @@
 
       const deployBtn = document.getElementById("btnDeployEa");
       const restartBtn = document.getElementById("btnRestartMt5");
+      const viewLogsBtn = document.getElementById("btnViewLogs");
       if (deployBtn && !deployBtn.dataset.bound) {
         deployBtn.dataset.bound = "1";
         deployBtn.addEventListener("click", () => runAction("/api/deploy-ea", "جاري تحديث وترجمة GoldBot_EA"));
@@ -559,6 +597,22 @@
       if (restartBtn && !restartBtn.dataset.bound) {
         restartBtn.dataset.bound = "1";
         restartBtn.addEventListener("click", () => runAction("/api/restart-mt5", "جاري إعادة تشغيل حاوية MT5"));
+      }
+      if (viewLogsBtn && !viewLogsBtn.dataset.bound) {
+        viewLogsBtn.dataset.bound = "1";
+        viewLogsBtn.addEventListener("click", async () => {
+          if (out) {
+            out.style.display = "block";
+            out.textContent = "⏳ جاري قراءة سجل MT5...";
+          }
+          try {
+            const r = await fetch("/api/mt5-logs", { cache: "no-store" });
+            const j = await r.json();
+            if (out) out.textContent = j.output || j.error || "لا يوجد سجل.";
+          } catch (err) {
+            if (out) out.textContent = `❌ تعذر قراءة السجل: ${err.message}`;
+          }
+        });
       }
 
       const quickTfSel = document.getElementById("quickTimeframe");

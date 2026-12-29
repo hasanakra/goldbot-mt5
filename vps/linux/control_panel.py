@@ -361,6 +361,34 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
             )
             return
 
+        if path == "/api/mt5-logs":
+            logs_out = []
+            if MT5_CONFIG_DIR.exists():
+                found_logs = []
+                for dirpath, _dirnames, filenames in os.walk(MT5_CONFIG_DIR):
+                    norm_dir = dirpath.replace("\\", "/").lower()
+                    if not (norm_dir.endswith("/mql5/logs") or norm_dir.endswith("/metatrader 5/logs")):
+                        continue
+                    for fname in filenames:
+                        if fname.lower().endswith(".log") and fname.lower() != "metaeditor.log":
+                            full = os.path.join(dirpath, fname)
+                            try:
+                                found_logs.append((os.path.getmtime(full), full))
+                            except OSError:
+                                pass
+                for _mtime, full in sorted(found_logs)[-2:]:
+                    try:
+                        raw = Path(full).read_bytes()
+                        txt = raw.decode("utf-16-le", errors="ignore") if b"\x00" in raw[:200] else raw.decode("utf-8", errors="ignore")
+                        lines = [ln.lstrip("\ufeff") for ln in txt.splitlines() if ln.strip()][-30:]
+                        rel_name = os.path.relpath(full, MT5_CONFIG_DIR)
+                        logs_out.append(f"=== {rel_name} ===\n" + "\n".join(lines))
+                    except Exception as exc:
+                        logs_out.append(f"=== {full} (error: {exc}) ===")
+            output = "\n\n".join(logs_out) if logs_out else "لم يتم العثور على ملفات سجل MT5 بعد."
+            self._send_json(200, {"ok": True, "output": output})
+            return
+
         if path == "/data/live_status.json":
             live_file = find_first("**/Common/Files/GoldBot/live_status.json")
             if live_file and os.path.exists(live_file):
@@ -416,6 +444,12 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
 
         if path == "/api/deploy-ea":
             ok, output = run_shell(["bash", str(SCRIPT_DIR / "deploy_ea_linux.sh")], timeout=180)
+            if ok and (MT5_CONFIG_DIR / "goldbot_attach.ini").exists():
+                r_ok, r_out = _relaunch_mt5_with_ini("goldbot_attach.ini")
+                if r_ok:
+                    output += "\n\n✅ تمت إعادة تحميل MT5 بالنسخة الجديدة من GoldBot_EA تلقائياً."
+                else:
+                    output += f"\n\n⚠️ تم التحديث والترجمة، لكن تعذر إعادة تشغيل MT5 تلقائياً: {r_out}"
             self._send_json(200 if ok else 500, {"ok": ok, "output": output})
             return
 
