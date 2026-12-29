@@ -91,14 +91,14 @@
           يتم تحديث بيانات الحساب والصفقات المفتوحة تلقائياً كل <strong>10 ثواني</strong>.
         </p>
         <div class="vps-actions">
-          <button id="btnDeployEa" class="refresh-btn" type="button">⚡ تحديث وترجمة الإكسبرت (v2.22)</button>
+          <button id="btnDeployEa" class="refresh-btn" type="button">⚡ تحديث وترجمة الإكسبرت (v2.30)</button>
           <button id="btnRestartMt5" class="refresh-btn" type="button">🔄 إعادة تشغيل MT5</button>
           <button id="btnViewLogs" class="refresh-btn" type="button">📜 سجل الإكسبرت (MT5 Logs)</button>
           <a id="btnOpenVnc" class="refresh-btn" href="http://localhost:3000" target="_blank" rel="noopener" style="text-decoration:none;">🖥️ فتح شاشة MT5 (حساب ديمو)</a>
         </div>
 
         <div class="quick-tf-bar" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
-          <span style="font-size:0.88rem;color:var(--muted);">⏱️ الفريم والاستراتيجية للحساب المربوط:</span>
+          <span style="font-size:0.88rem;color:var(--muted);">⚡ تبديل فوري (5 ثواني) للفريم والاستراتيجية والمخاطرة:</span>
           <select id="quickTimeframe" style="background:var(--panel-alt);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 10px;min-height:38px;">
             <option value="M1">M1 (1 دقيقة)</option>
             <option value="M5">M5</option>
@@ -113,8 +113,14 @@
             <option value="1">Trend Pullback (مناسب لـ M1)</option>
             <option value="2">Mean Reversion</option>
           </select>
+          <select id="quickRisk" style="background:var(--panel-alt);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 10px;min-height:38px;">
+            <option value="0.5" selected>مخاطرة 0.5%</option>
+            <option value="1.0">مخاطرة 1.0%</option>
+            <option value="1.5">مخاطرة 1.5%</option>
+            <option value="2.0">مخاطرة 2.0%</option>
+          </select>
           <input id="quickSymbol" type="text" value="XAUUSD" style="width:110px;background:var(--panel-alt);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 10px;min-height:38px;" />
-          <button id="btnChangeTf" class="refresh-btn" type="button">✅ تطبيق الفريم والاستراتيجية</button>
+          <button id="btnChangeTf" class="refresh-btn" type="button">⚡ تطبيق فوري</button>
         </div>
 
         <form id="connectAccountForm" class="account-form">
