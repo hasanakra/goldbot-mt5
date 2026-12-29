@@ -1,0 +1,15 @@
+services:
+  mt5:
+    image: gmag11/metatrader5_vnc:latest
+    container_name: goldbot-mt5
+    restart: unless-stopped
+    shm_size: "1gb"
+    environment:
+      - CUSTOM_USER=${VNC_USER:-goldbot}
+      - PASSWORD=${VNC_PASSWORD}
+      - TZ=UTC
+    ports:
+      - "${VNC_BIND:-127.0.0.1}:3000:3000"
+    volumes:
+      - ./mt5_config:/config
+      - ../../mql5/MQL5:/ea_source:ro
