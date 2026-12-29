@@ -198,6 +198,97 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
             self._send_json(200 if ok else 500, {"ok": ok, "output": output})
             return
 
+        if path == "/api/connect-account":
+            try:
+                content_len = int(self.headers.get("Content-Length", "0"))
+                if content_len <= 0 or content_len > 4096:
+                    self._send_json(400, {"ok": False, "error": "Invalid request body size"})
+                    return
+                payload = json.loads(self.rfile.read(content_len).decode("utf-8"))
+            except Exception:
+                self._send_json(400, {"ok": False, "error": "Invalid JSON payload"})
+                return
+
+            login = str(payload.get("login", "")).strip()
+            password = str(payload.get("password", ""))
+            server = str(payload.get("server", "")).strip()
+            symbol = str(payload.get("symbol", "XAUUSD")).strip().upper() or "XAUUSD"
+            timeframe = str(payload.get("timeframe", "H1")).strip().upper() or "H1"
+
+            if not login.isdigit():
+                self._send_json(400, {"ok": False, "error": "رقم الحساب (Login) يجب أن يكون أرقاماً فقط."})
+                return
+            if not password:
+                self._send_json(400, {"ok": False, "error": "يرجى إدخال كلمة مرور حساب MT5."})
+                return
+            if not server:
+                self._send_json(400, {"ok": False, "error": "يرجى إدخال اسم السيرفر (مثال: MetaQuotes-Demo)."})
+                return
+            if timeframe not in ("M1", "M5", "M15", "M30", "H1", "H4", "D1"):
+                timeframe = "H1"
+
+            ini_content = (
+                "[Common]\n"
+                f"Login={login}\n"
+                f"Password={password}\n"
+                f"Server={server}\n"
+                "AutoConfiguration=1\n"
+                "\n"
+                "[Experts]\n"
+                "AllowLiveTrading=1\n"
+                "AllowDllImport=0\n"
+                "Enabled=1\n"
+                "\n"
+                "[StartUp]\n"
+                "Expert=GoldBot\\GoldBot_EA\n"
+                f"Symbol={symbol}\n"
+                f"Period={timeframe}\n"
+            )
+            MT5_CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+            ini_path = MT5_CONFIG_DIR / "goldbot_startup.ini"
+            ini_path.write_text(ini_content, encoding="utf-8")
+            os.chmod(ini_path, 0o600)
+
+            term_check = subprocess.run(
+                ["docker", "exec", "goldbot-mt5", "bash", "-lc", 'find /config -iname "terminal64.exe" 2>/dev/null | head -n 1'],
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            term_path = term_check.stdout.strip()
+            if term_path:
+                subprocess.run(
+                    ["docker", "exec", "goldbot-mt5", "bash", "-lc", "pkill -f terminal64.exe || true"],
+                    capture_output=True,
+                    timeout=10,
+                )
+                ok, out = run_shell(
+                    [
+                        "docker", "exec", "-d", "goldbot-mt5", "bash", "-lc",
+                        f"DISPLAY=:0 wine '{term_path}' /config:Z:\\\\config\\\\goldbot_startup.ini",
+                    ],
+                    timeout=20,
+                )
+                if ok:
+                    self._send_json(
+                        200,
+                        {
+                            "ok": True,
+                            "output": f"تم حفظ إعدادات الحساب {login} على {server} وتشغيل MT5 مع GoldBot_EA ({symbol} {timeframe}). انتظر 15 ثانية لتحديث الحالة الحية.",
+                        },
+                    )
+                else:
+                    self._send_json(500, {"ok": False, "output": f"تم حفظ الإعدادات لكن تعذر تشغيل MT5 تلقائياً: {out}"})
+            else:
+                self._send_json(
+                    200,
+                    {
+                        "ok": True,
+                        "output": f"تم حفظ إعدادات الحساب {login} على {server} بأمان ({ini_path.name}). افتح شاشة MT5 لأول مرة لإكمال التثبيت التلقائي ثم أعد الضغط.",
+                    },
+                )
+            return
+
         self._send_json(404, {"ok": False, "error": "Unknown endpoint"})
 
 

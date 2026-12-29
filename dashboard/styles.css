@@ -378,6 +378,54 @@ tbody tr:hover { background: rgba(56, 189, 248, 0.05); }
   gap: 10px;
 }
 
+.account-form {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.account-form h3 {
+  margin: 0 0 10px;
+  font-size: 0.96rem;
+}
+
+.account-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.account-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.account-form input,
+.account-form select {
+  background: var(--panel-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 10px;
+  font-size: 0.88rem;
+  min-height: 40px;
+}
+
+.account-form input:focus,
+.account-form select:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+
+.submit-btn {
+  padding: 9px 16px;
+  min-height: 42px;
+}
+
 .vps-output {
   margin: 12px 0 0;
   padding: 10px 12px;

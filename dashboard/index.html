@@ -94,6 +94,38 @@
           <button id="btnRestartMt5" class="refresh-btn" type="button">🔄 إعادة تشغيل MT5</button>
           <a id="btnOpenVnc" class="refresh-btn" href="http://localhost:3000" target="_blank" rel="noopener" style="text-decoration:none;">🖥️ فتح شاشة MT5 (حساب ديمو)</a>
         </div>
+
+        <form id="connectAccountForm" class="account-form">
+          <h3>🔑 ربط / تبديل حساب التداول (ديمو أو حقيقي)</h3>
+          <div class="account-form-grid">
+            <label>
+              <span>رقم الحساب (Login)</span>
+              <input id="accLogin" type="text" inputmode="numeric" placeholder="مثال: 50123456" required />
+            </label>
+            <label>
+              <span>كلمة المرور (Password)</span>
+              <input id="accPassword" type="password" placeholder="••••••••" autocomplete="new-password" required />
+            </label>
+            <label>
+              <span>السيرفر (Server)</span>
+              <input id="accServer" type="text" placeholder="مثال: MetaQuotes-Demo" required />
+            </label>
+            <label>
+              <span>الرمز (Symbol)</span>
+              <input id="accSymbol" type="text" value="XAUUSD" required />
+            </label>
+            <label>
+              <span>الفريم (Timeframe)</span>
+              <select id="accTimeframe">
+                <option value="H1" selected>H1 (موصى به — v2)</option>
+                <option value="M15">M15</option>
+                <option value="M30">M30</option>
+              </select>
+            </label>
+          </div>
+          <button id="btnConnectAccount" class="refresh-btn submit-btn" type="submit">🚀 ربط الحساب وتشغيل البوت</button>
+        </form>
+
         <pre id="vpsActionOutput" class="vps-output" style="display:none;"></pre>
       </div>
 

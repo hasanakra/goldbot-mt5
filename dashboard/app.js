@@ -506,6 +506,45 @@
         restartBtn.addEventListener("click", () => runAction("/api/restart-mt5", "جاري إعادة تشغيل حاوية MT5"));
       }
 
+      const accForm = document.getElementById("connectAccountForm");
+      if (accForm && !accForm.dataset.bound) {
+        accForm.dataset.bound = "1";
+        accForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const login = document.getElementById("accLogin").value.trim();
+          const pwInput = document.getElementById("accPassword");
+          const password = pwInput.value;
+          const server = document.getElementById("accServer").value.trim();
+          const symbol = document.getElementById("accSymbol").value.trim().toUpperCase() || "XAUUSD";
+          const timeframe = document.getElementById("accTimeframe").value || "H1";
+          const btn = document.getElementById("btnConnectAccount");
+          if (btn) btn.disabled = true;
+          if (out) {
+            out.style.display = "block";
+            out.textContent = "⏳ جاري ربط الحساب وتشغيل GoldBot_EA...";
+          }
+          try {
+            const r = await fetch("/api/connect-account", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ login, password, server, symbol, timeframe }),
+            });
+            pwInput.value = "";
+            const j = await r.json();
+            if (out) out.textContent = (j.ok ? "✅ " : "❌ ") + (j.output || j.error || "");
+            setTimeout(async () => {
+              liveStatus = await loadLiveStatus(true);
+              renderLiveView(liveStatus);
+            }, 5000);
+          } catch (err) {
+            pwInput.value = "";
+            if (out) out.textContent = `❌ تعذر الربط: ${err.message}`;
+          } finally {
+            if (btn) btn.disabled = false;
+          }
+        });
+      }
+
       if (!livePollTimer) {
         livePollTimer = setInterval(async () => {
           if (vpsPanelAvailable && activeStrategyKey === "live") {
