@@ -4,7 +4,7 @@
 //|              Mirrors Python cloud backtest engine & dashboard    |
 //+------------------------------------------------------------------+
 #property copyright "GoldBot Project"
-#property version   "2.21"
+#property version   "2.22"
 #property description "Modular XAUUSD EA with Session Breakout, Trend Pullback, Mean Reversion + Risk Guards + OnTimer Fallback + Live Diagnostics"
 
 #include <Trade\Trade.mqh>
@@ -77,6 +77,7 @@ datetime       g_last_export_time = 0;
 // Active position telemetry for CSV logging
 double         g_active_trail_mult = 0.0;
 datetime       g_entry_time        = 0;
+double         g_entry_price       = 0.0;
 double         g_entry_sl          = 0.0;
 double         g_entry_tp          = 0.0;
 int            g_entry_hour_utc    = 0;
@@ -214,8 +215,10 @@ void ProcessMarketCheck()
 
    if(ok)
    {
+      double fill_px          = g_trade.ResultPrice();
       g_active_trail_mult     = sig.trailing_atr_mult;
       g_entry_time            = TimeCurrent();
+      g_entry_price           = (fill_px > 0.0) ? fill_px : ((sig.direction == SIGNAL_BUY) ? ask : bid);
       g_entry_sl              = final_sl;
       g_entry_tp              = final_tp;
       g_entry_hour_utc        = g_risk.GetUtcHour(g_entry_time);
@@ -223,8 +226,9 @@ void ProcessMarketCheck()
       g_entry_atr_ratio       = g_risk.GetAtrRatio(1);
       g_diag.last_order_error = "";
       Print("[GoldBot] Order opened: ", (sig.direction == SIGNAL_BUY ? "BUY" : "SELL"),
-            " lots=", DoubleToString(lots, 2), " SL=", DoubleToString(final_sl, digits),
-            " TP=", DoubleToString(final_tp, digits), " reason=", sig.reason);
+            " lots=", DoubleToString(lots, 2), " entry=", DoubleToString(g_entry_price, digits),
+            " SL=", DoubleToString(final_sl, digits), " TP=", DoubleToString(final_tp, digits),
+            " reason=", sig.reason);
       RefreshAndExportLive("Position open (" + sig.reason + ")");
    }
    else
@@ -298,9 +302,18 @@ int OnInit()
 
    switch(g_cfg.strategy_mode)
    {
-      case STRAT_SESSION_BREAKOUT: g_strategy = new CStrategySessionBreakout(); break;
-      case STRAT_TREND_PULLBACK:   g_strategy = new CStrategyTrendPullback();   break;
-      case STRAT_MEAN_REVERSION:   g_strategy = new CStrategyMeanReversion();   break;
+      case STRAT_SESSION_BREAKOUT:
+         g_strategy          = new CStrategySessionBreakout();
+         g_active_trail_mult = g_cfg.sb_trailing_atr_mult;
+         break;
+      case STRAT_TREND_PULLBACK:
+         g_strategy          = new CStrategyTrendPullback();
+         g_active_trail_mult = g_cfg.tp_trailing_atr_mult;
+         break;
+      case STRAT_MEAN_REVERSION:
+         g_strategy          = new CStrategyMeanReversion();
+         g_active_trail_mult = g_cfg.mr_trailing_atr_mult;
+         break;
    }
 
    if(g_strategy == NULL || !g_strategy.Init(g_cfg))
@@ -310,7 +323,7 @@ int OnInit()
    }
 
    RefreshAndExportLive("Waiting for next bar / signal");
-   Print("[GoldBot] v2.21 Initialized strategy: ", g_strategy.Name(),
+   Print("[GoldBot] v2.22 Initialized strategy: ", g_strategy.Name(),
          " on ", g_cfg.symbol, " ", EnumToString(g_cfg.timeframe),
          " | Digits=", g_diag.digits, " Spread=", g_diag.spread_points,
          "/", g_diag.max_spread_points, " Bars=", g_diag.bars_count);
@@ -358,18 +371,43 @@ void OnTradeTransaction(
    long entry_type = HistoryDealGetInteger(deal_ticket, DEAL_ENTRY);
    if(entry_type != DEAL_ENTRY_OUT && entry_type != DEAL_ENTRY_OUT_BY) return;
 
-   long   deal_type  = HistoryDealGetInteger(deal_ticket, DEAL_TYPE);
-   string direction  = (deal_type == DEAL_TYPE_SELL) ? "BUY" : "SELL"; // Exit deal is opposite of position
-   double exit_price = HistoryDealGetDouble(deal_ticket, DEAL_PRICE);
-   double lots       = HistoryDealGetDouble(deal_ticket, DEAL_VOLUME);
-   double pnl        = HistoryDealGetDouble(deal_ticket, DEAL_PROFIT)
-                     + HistoryDealGetDouble(deal_ticket, DEAL_SWAP)
-                     + HistoryDealGetDouble(deal_ticket, DEAL_COMMISSION);
-   datetime exit_time = (datetime)HistoryDealGetInteger(deal_ticket, DEAL_TIME);
-   string reason_str = "MT5Close";
-   long reason_code  = HistoryDealGetInteger(deal_ticket, DEAL_REASON);
+   long     deal_type  = HistoryDealGetInteger(deal_ticket, DEAL_TYPE);
+   string   direction  = (deal_type == DEAL_TYPE_SELL) ? "BUY" : "SELL"; // Exit deal is opposite of position
+   double   exit_price = HistoryDealGetDouble(deal_ticket, DEAL_PRICE);
+   double   lots       = HistoryDealGetDouble(deal_ticket, DEAL_VOLUME);
+   double   pnl        = HistoryDealGetDouble(deal_ticket, DEAL_PROFIT)
+                       + HistoryDealGetDouble(deal_ticket, DEAL_SWAP)
+                       + HistoryDealGetDouble(deal_ticket, DEAL_COMMISSION);
+   datetime exit_time  = (datetime)HistoryDealGetInteger(deal_ticket, DEAL_TIME);
+   long     pos_id     = HistoryDealGetInteger(deal_ticket, DEAL_POSITION_ID);
+   string   reason_str = "MT5Close";
+   long     reason_code = HistoryDealGetInteger(deal_ticket, DEAL_REASON);
    if(reason_code == DEAL_REASON_TP) reason_str = "TP";
    else if(reason_code == DEAL_REASON_SL) reason_str = "SL";
+
+   double   logged_entry_price = g_entry_price;
+   datetime logged_entry_time  = g_entry_time;
+   if((logged_entry_price <= 0.0 || logged_entry_time <= 0) && pos_id > 0 && HistorySelectByPosition(pos_id))
+   {
+      int total_deals = HistoryDealsTotal();
+      for(int d = 0; d < total_deals; d++)
+      {
+         ulong dt = HistoryDealGetTicket(d);
+         if(dt > 0 && HistoryDealGetInteger(dt, DEAL_ENTRY) == DEAL_ENTRY_IN)
+         {
+            if(logged_entry_price <= 0.0)
+               logged_entry_price = HistoryDealGetDouble(dt, DEAL_PRICE);
+            if(logged_entry_time <= 0)
+               logged_entry_time = (datetime)HistoryDealGetInteger(dt, DEAL_TIME);
+            break;
+         }
+      }
+   }
+   if(logged_entry_price <= 0.0) logged_entry_price = exit_price;
+   if(logged_entry_time <= 0)    logged_entry_time  = exit_time;
+
+   int    logged_hour    = (g_entry_time > 0) ? g_entry_hour_utc : g_risk.GetUtcHour(logged_entry_time);
+   string logged_session = (g_entry_session != "") ? g_entry_session : g_risk.ClassifySession(logged_hour);
 
    string strat_key = (g_strategy != NULL) ? g_strategy.Key() : "goldbot";
    RefreshAndExportLive("Last trade closed (" + reason_str + ")");
@@ -378,18 +416,24 @@ void OnTradeTransaction(
       strat_key,
       g_cfg.symbol,
       direction,
-      (g_entry_time > 0) ? g_entry_time : exit_time,
+      logged_entry_time,
       exit_time,
-      exit_price,
+      logged_entry_price,
       exit_price,
       g_entry_sl,
       g_entry_tp,
       lots,
       pnl,
       reason_str,
-      g_entry_hour_utc,
-      g_entry_session,
+      logged_hour,
+      logged_session,
       g_entry_atr_ratio
    );
+
+   g_entry_price   = 0.0;
+   g_entry_time    = 0;
+   g_entry_sl      = 0.0;
+   g_entry_tp      = 0.0;
+   g_entry_session = "";
 }
 //+------------------------------------------------------------------+

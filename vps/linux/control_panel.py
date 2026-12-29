@@ -157,23 +157,28 @@ def send_ntfy(title_ascii: str, body_utf8: str, priority: str = "default", tags:
     if not cfg.get("enabled"):
         return False, "التنبيهات معطلة حالياً."
     url = f"{cfg['server']}/{cfg['topic']}"
-    try:
-        req = urllib.request.Request(
-            url,
-            data=body_utf8.encode("utf-8"),
-            method="POST",
-            headers={
-                "Title": title_ascii,
-                "Priority": priority,
-                "Tags": tags,
-            },
-        )
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            if 200 <= resp.status < 300:
-                return True, f"تم إرسال الإشعار بنجاح إلى قناة {cfg['topic']}"
-            return False, f"HTTP {resp.status}"
-    except Exception as exc:
-        return False, str(exc)
+    last_err = "Unknown error"
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(
+                url,
+                data=body_utf8.encode("utf-8"),
+                method="POST",
+                headers={
+                    "Title": title_ascii,
+                    "Priority": priority,
+                    "Tags": tags,
+                },
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                if 200 <= resp.status < 300:
+                    return True, f"تم إرسال الإشعار بنجاح إلى قناة {cfg['topic']}"
+                last_err = f"HTTP {resp.status}"
+        except Exception as exc:
+            last_err = str(exc)
+        if attempt < 2:
+            time.sleep(2)
+    return False, last_err
 
 
 def _trade_alert_watcher() -> None:
@@ -408,7 +413,32 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
                 try:
                     from engine.mt5_report_importer import import_mt5_trades_csv
 
-                    report = import_mt5_trades_csv(csv_file, initial_balance=10000.0)
+                    init_bal = 10000.0
+                    sym = "XAUUSD"
+                    tf = "M15"
+                    live_file = find_first("**/Common/Files/GoldBot/live_status.json")
+                    if live_file and os.path.exists(live_file):
+                        try:
+                            ld = json.loads(Path(live_file).read_text(encoding="utf-8", errors="ignore"))
+                            sym = str(ld.get("symbol") or sym)
+                            raw_tf = str(ld.get("timeframe") or tf).replace("PERIOD_", "")
+                            if raw_tf:
+                                tf = raw_tf
+                            cur_bal = float(ld.get("balance") or 0.0)
+                            if cur_bal > 0.0:
+                                total_pnl = 0.0
+                                with open(csv_file, "r", encoding="utf-8-sig", errors="ignore", newline="") as cf:
+                                    for r in csv.DictReader(cf):
+                                        try:
+                                            total_pnl += float(r.get("pnl") or 0.0)
+                                        except Exception:
+                                            pass
+                                est_init = round(cur_bal - total_pnl, 2)
+                                init_bal = est_init if est_init > 0.0 else cur_bal
+                        except Exception:
+                            pass
+
+                    report = import_mt5_trades_csv(csv_file, initial_balance=init_bal, symbol=sym, timeframe=tf)
                     if report.get("strategies"):
                         self._send_json(200, report)
                         return
