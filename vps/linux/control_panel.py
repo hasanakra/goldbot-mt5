@@ -534,7 +534,22 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
                 pass
             os.chmod(preset_path, 0o644)
 
+            common_block = ""
+            startup_ini = MT5_CONFIG_DIR / "goldbot_startup.ini"
+            if startup_ini.exists():
+                in_common = False
+                kept: list[str] = []
+                for ln in startup_ini.read_text(encoding="utf-8", errors="ignore").splitlines():
+                    stripped = ln.strip()
+                    if stripped.startswith("["):
+                        in_common = stripped.lower() == "[common]"
+                    if in_common:
+                        kept.append(ln)
+                if kept:
+                    common_block = "\n".join(kept).rstrip() + "\n\n"
+
             ini_content = (
+                f"{common_block}"
                 "[Experts]\n"
                 "AllowLiveTrading=1\n"
                 "AllowDllImport=0\n"
@@ -553,7 +568,7 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
                 os.chown(ini_path, 911, 911)
             except Exception:
                 pass
-            os.chmod(ini_path, 0o644)
+            os.chmod(ini_path, 0o600)
 
             ok, out = _relaunch_mt5_with_ini("goldbot_attach.ini")
             if ok:
@@ -597,6 +612,9 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
             if timeframe not in ("M1", "M5", "M15", "M30", "H1", "H4", "D1"):
                 timeframe = "H1"
 
+            presets_file = MT5_CONFIG_DIR / ".wine" / "drive_c" / "Program Files" / "MetaTrader 5" / "MQL5" / "Presets" / "goldbot_params.set"
+            preset_line = "ExpertParameters=goldbot_params.set\n" if presets_file.exists() else ""
+
             ini_content = (
                 "[Common]\n"
                 f"Login={login}\n"
@@ -611,6 +629,7 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
                 "\n"
                 "[StartUp]\n"
                 "Expert=GoldBot\\GoldBot_EA\n"
+                f"{preset_line}"
                 f"Symbol={symbol}\n"
                 f"Period={timeframe}\n"
             )

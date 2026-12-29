@@ -155,7 +155,7 @@ void ProcessMarketCheck()
    STradeSignal sig;
    if(!g_strategy.Evaluate(sig))
    {
-      RefreshAndExportLive("Monitoring — waiting for signal");
+      RefreshAndExportLive("Monitoring - waiting for signal");
       return;
    }
 
@@ -332,7 +332,7 @@ void OnDeinit(const int reason)
 void OnTimer()
 {
    ProcessMarketCheck();
-   if(TimeGMT() - g_last_export_time >= 20)
+   if(TimeGMT() - g_last_export_time >= 10)
       RefreshAndExportLive();
 }
 
