@@ -158,7 +158,7 @@ public:
       string json = StringFormat(
          "{\n"
          "  \"connected\": true,\n"
-         "  \"ea_version\": \"2.40\",\n"
+         "  \"ea_version\": \"2.41\",\n"
          "  \"updated_at_utc\": \"%s\",\n"
          "  \"broker_server\": \"%s\",\n"
          "  \"account_login\": %I64d,\n"
@@ -206,7 +206,7 @@ public:
          pos_json
       );
 
-      int handle = FileOpen(m_file_path, FILE_WRITE | FILE_TXT | FILE_COMMON | FILE_ANSI);
+      int handle = FileOpen(m_file_path, FILE_WRITE | FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_TXT | FILE_COMMON | FILE_ANSI);
       if(handle == INVALID_HANDLE)
       {
          Print("[LiveStatusExporter] Failed to write ", m_file_path, " err=", GetLastError());

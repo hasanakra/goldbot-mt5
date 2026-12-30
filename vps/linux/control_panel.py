@@ -82,7 +82,17 @@ def get_credentials() -> Tuple[str, str]:
     return user, pw
 
 
+_FIND_FIRST_LOCK = threading.Lock()
+_FIND_FIRST_CACHE: dict[str, Tuple[str, float]] = {}
+
+
 def find_first(pattern: str) -> str | None:
+    now = time.time()
+    with _FIND_FIRST_LOCK:
+        cached = _FIND_FIRST_CACHE.get(pattern)
+        if cached and (now - cached[1]) < 60.0 and os.path.exists(cached[0]):
+            return cached[0]
+
     target_suffix = pattern.replace("**/", "").replace("\\", "/")
     if not MT5_CONFIG_DIR.exists():
         return None
@@ -90,7 +100,55 @@ def find_first(pattern: str) -> str | None:
         for fname in filenames:
             full = os.path.join(dirpath, fname)
             if full.replace("\\", "/").endswith(target_suffix):
+                with _FIND_FIRST_LOCK:
+                    _FIND_FIRST_CACHE[pattern] = (full, time.time())
                 return full
+    return None
+
+
+_LIVE_SNAPSHOT_LOCK = threading.Lock()
+_LIVE_SNAPSHOT_CACHE: dict[str, object] = {"mtime_ns": 0, "raw": b"", "data": None}
+
+
+def read_live_status_snapshot() -> Tuple[bytes, dict, int] | None:
+    live_file = find_first("**/Common/Files/GoldBot/live_status.json")
+    if not live_file or not os.path.exists(live_file):
+        return None
+    try:
+        st = os.stat(live_file)
+    except OSError:
+        return None
+
+    with _LIVE_SNAPSHOT_LOCK:
+        cached_ns = int(_LIVE_SNAPSHOT_CACHE.get("mtime_ns") or 0)
+        cached_raw = bytes(_LIVE_SNAPSHOT_CACHE.get("raw") or b"")
+        cached_data = _LIVE_SNAPSHOT_CACHE.get("data")
+        if st.st_mtime_ns == cached_ns and cached_raw and isinstance(cached_data, dict):
+            return cached_raw, cached_data, cached_ns
+
+    for attempt in range(2):
+        try:
+            raw = Path(live_file).read_bytes()
+            if raw.strip():
+                parsed = json.loads(raw.decode("utf-8", errors="ignore"))
+                if isinstance(parsed, dict):
+                    now_ns = os.stat(live_file).st_mtime_ns
+                    with _LIVE_SNAPSHOT_LOCK:
+                        _LIVE_SNAPSHOT_CACHE["mtime_ns"] = now_ns
+                        _LIVE_SNAPSHOT_CACHE["raw"] = raw
+                        _LIVE_SNAPSHOT_CACHE["data"] = parsed
+                    return raw, parsed, now_ns
+        except Exception:
+            pass
+        if attempt == 0:
+            time.sleep(0.025)
+
+    with _LIVE_SNAPSHOT_LOCK:
+        fallback_raw = bytes(_LIVE_SNAPSHOT_CACHE.get("raw") or b"")
+        fallback_data = _LIVE_SNAPSHOT_CACHE.get("data")
+        fallback_ns = int(_LIVE_SNAPSHOT_CACHE.get("mtime_ns") or 0)
+        if fallback_raw and isinstance(fallback_data, dict):
+            return fallback_raw, fallback_data, fallback_ns
     return None
 
 
@@ -403,27 +461,22 @@ def _trade_alert_watcher() -> None:
     seen_closed = 0
     seeded = False
 
-    cached_live_file: str | None = None
     cached_csv_file: str | None = None
-    last_live_mtime = 0.0
+    last_live_mtime_ns = 0
     last_csv_mtime = 0.0
-    last_scan_ts = 0.0
     live_data: dict = {}
 
     while True:
         try:
-            now = time.time()
-            if (not cached_live_file or not os.path.exists(cached_live_file) or now - last_scan_ts > 60):
-                cached_live_file = find_first("**/Common/Files/GoldBot/live_status.json")
-                cached_csv_file = find_first("**/Common/Files/GoldBot/trades_log.csv")
-                last_scan_ts = now
+            cached_csv_file = find_first("**/Common/Files/GoldBot/trades_log.csv")
 
             live_changed = False
-            if cached_live_file and os.path.exists(cached_live_file):
-                mt = os.path.getmtime(cached_live_file)
-                if mt != last_live_mtime or not seeded:
-                    last_live_mtime = mt
-                    live_data = json.loads(Path(cached_live_file).read_text(encoding="utf-8", errors="ignore"))
+            snap = read_live_status_snapshot()
+            if snap is not None:
+                _raw, snap_data, mt_ns = snap
+                if mt_ns != last_live_mtime_ns or not seeded:
+                    last_live_mtime_ns = mt_ns
+                    live_data = snap_data
                     live_changed = True
 
             csv_changed = False
@@ -1086,10 +1139,9 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/data/live_status.json":
-            live_file = find_first("**/Common/Files/GoldBot/live_status.json")
-            if live_file and os.path.exists(live_file):
-                raw = Path(live_file).read_bytes()
-                self._send_bytes(200, raw, "application/json; charset=utf-8")
+            snap = read_live_status_snapshot()
+            if snap is not None:
+                self._send_bytes(200, snap[0], "application/json; charset=utf-8")
                 return
             fallback = DASHBOARD_DIR / "data" / "live_status.json"
             if fallback.exists():
