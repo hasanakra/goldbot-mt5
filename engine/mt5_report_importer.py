@@ -79,14 +79,34 @@ def import_mt5_trades_csv(
                 }
             )
 
+    base_labels = {
+        "trend_pullback": "Trend Pullback",
+        "session_breakout": "Session Breakout",
+        "mean_reversion": "Mean Reversion",
+    }
+    tf_suffixes = ("m1", "m5", "m15", "m30", "h1", "h4", "d1")
     strategies_out: List[Dict[str, Any]] = []
     for key, trades in grouped.items():
         trades.sort(key=lambda t: t["exit_time"])
         final_bal = initial_balance + sum(t["pnl"] for t in trades)
+        disp_name = key.replace("_", " ").title()
+        disp_ar = f"نتائج MT5 الحقيقية ({key})"
+        matched_tf = False
+        for suf in tf_suffixes:
+            if key.endswith(f"_{suf}"):
+                base_k = key[: -(len(suf) + 1)]
+                base_lbl = base_labels.get(base_k, base_k.replace("_", " ").title())
+                disp_name = f"{base_lbl} ({suf.upper()})"
+                disp_ar = f"{base_lbl} — فريم {suf.upper()}"
+                matched_tf = True
+                break
+        if not matched_tf and key in base_labels:
+            disp_name = base_labels[key]
+            disp_ar = f"{base_labels[key]} (السجل السابق)"
         raw = {
             "key": key,
-            "name": key.replace("_", " ").title(),
-            "name_ar": f"نتائج MT5 الحقيقية ({key})",
+            "name": disp_name,
+            "name_ar": disp_ar,
             "description_ar": "بيانات صفقات مستوردة مباشرة من سجل MetaTrader 5.",
             "initial_balance": initial_balance,
             "final_balance": final_bal,

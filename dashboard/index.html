@@ -93,7 +93,7 @@
           يتم تحديث بيانات الحساب والصفقات المفتوحة تلقائياً كل <strong>10 ثواني</strong>.
         </p>
         <div class="vps-actions">
-          <button id="btnDeployEa" class="refresh-btn" type="button">⚡ تحديث وترجمة الإكسبرت (v2.32)</button>
+          <button id="btnDeployEa" class="refresh-btn" type="button">⚡ تحديث وترجمة الإكسبرت (v2.40)</button>
           <button id="btnRestartMt5" class="refresh-btn" type="button">🔄 إعادة تشغيل MT5</button>
           <button id="btnViewLogs" class="refresh-btn" type="button">📜 سجل الإكسبرت (MT5 Logs)</button>
           <a id="btnOpenVnc" class="refresh-btn" href="http://localhost:3000" target="_blank" rel="noopener" style="text-decoration:none;">🖥️ فتح شاشة MT5 (حساب ديمو)</a>
@@ -102,11 +102,12 @@
         <div class="quick-tf-bar" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
           <span style="font-size:0.88rem;color:var(--muted);">⚡ تبديل فوري (5 ثواني) للفريم والاستراتيجية والمخاطرة وحد الخسارة:</span>
           <select id="quickTimeframe" style="background:var(--panel-alt);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 10px;min-height:38px;">
+            <option value="M1,M5,M15" selected>🔥 M1 + M5 + M15 (متوازي)</option>
             <option value="M1">M1 (1 دقيقة)</option>
             <option value="M5">M5</option>
             <option value="M15">M15</option>
             <option value="M30">M30</option>
-            <option value="H1" selected>H1 (موصى به)</option>
+            <option value="H1">H1</option>
             <option value="H4">H4</option>
             <option value="D1">D1</option>
           </select>

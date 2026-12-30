@@ -101,11 +101,37 @@
         const errHtml = d.last_order_error
           ? `<div style="margin-top:6px;color:#ef4444;"><strong>⚠️ آخر خطأ أمر:</strong> <span dir="ltr">${esc(d.last_order_error)}</span></div>`
           : "";
+        const slots = Array.isArray(data.timeframe_slots) ? data.timeframe_slots : [];
+        const slotsHtml =
+          slots.length > 1
+            ? `<div style="margin-top:10px;display:grid;gap:6px;">` +
+              slots
+                .map(
+                  (s) =>
+                    `<div style="padding:7px 10px;background:rgba(15,23,42,0.55);border:1px solid var(--border);border-radius:8px;font-size:0.79rem;" dir="ltr">` +
+                    `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;">` +
+                    `<strong style="color:var(--gold);">⏱ ${esc(s.timeframe)}</strong>` +
+                    `<span style="color:var(--muted);">Eval: ${s.bars_evaluated ?? 0} | ATR: ${Number(s.atr_ratio || 0).toFixed(2)}x | Open: ${s.open_count ?? 0}</span>` +
+                    `<span style="color:#93c5fd;">${esc(s.status || "Monitoring")}</span>` +
+                    `</div>` +
+                    (s.strategy_diag
+                      ? `<div style="margin-top:3px;color:var(--text);font-family:monospace;">${esc(s.strategy_diag)}</div>`
+                      : "") +
+                    (s.last_order_error
+                      ? `<div style="margin-top:3px;color:#ef4444;">⚠️ ${esc(s.last_order_error)}</div>`
+                      : "") +
+                    `</div>`
+                )
+                .join("") +
+              `</div>`
+            : d.strategy_diag
+            ? `<div style="margin-top:6px;color:var(--text);font-family:monospace;font-size:0.8rem;" dir="ltr">${esc(d.strategy_diag)}</div>`
+            : "";
         diagBox.style.display = "block";
         diagBox.innerHTML =
           `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:6px;">` +
           `<strong>🩺 تشخيص الإكسبرت الحي (v${esc(data.ea_version || "2.20")})</strong>` +
-          `<span dir="ltr" style="color:var(--gold);">${esc(d.status || "Monitoring")}</span>` +
+          `<span dir="ltr" style="color:var(--gold);">${esc(slots.length > 1 ? `Parallel: ${slots.map((s) => s.timeframe).join(" + ")}` : (d.status || "Monitoring"))}</span>` +
           `</div>` +
           `<div style="display:flex;flex-wrap:wrap;gap:12px;color:var(--muted);" dir="ltr">` +
           `<span>Bid/Ask: <strong style="color:var(--text);">${Number(d.bid || 0).toFixed(d.digits || 2)} / ${Number(d.ask || 0).toFixed(d.digits || 2)}</strong></span>` +
@@ -121,9 +147,7 @@
             ? `<span>Loss Limit: <strong style="color:var(--text);">${Number(data.daily_loss_limit_pct).toFixed(0)}% / DD ${Number(data.max_drawdown_pct ?? data.daily_loss_limit_pct).toFixed(0)}%</strong></span>`
             : "") +
           `</div>` +
-          (d.strategy_diag
-            ? `<div style="margin-top:6px;color:var(--text);font-family:monospace;font-size:0.8rem;" dir="ltr">${esc(d.strategy_diag)}</div>`
-            : "") +
+          slotsHtml +
           errHtml;
       } else {
         diagBox.style.display = "none";
@@ -144,7 +168,7 @@
         (p) => `
         <tr>
           <td>${p.ticket}</td>
-          <td><strong>${p.symbol}</strong></td>
+          <td><strong>${p.symbol}</strong>${p.timeframe ? ` <span class="badge" style="font-size:0.72rem;padding:2px 6px;">${p.timeframe}</span>` : ""}</td>
           <td><span class="pill ${p.direction === "BUY" ? "buy" : "sell"}">${p.direction}</span></td>
           <td>${Number(p.lots).toFixed(2)}</td>
           <td>${p.open_price}</td>
@@ -628,7 +652,7 @@
       const quickMaxLossSel = document.getElementById("quickMaxLoss");
       const quickSymInput = document.getElementById("quickSymbol");
       if (quickTfSel && liveStatus && liveStatus.timeframe) {
-        const cleanTf = String(liveStatus.timeframe).replace("PERIOD_", "").toUpperCase();
+        const cleanTf = String(liveStatus.timeframe).replace("PERIOD_", "").replace(/\+/g, ",").toUpperCase();
         if ([...quickTfSel.options].some((o) => o.value === cleanTf)) quickTfSel.value = cleanTf;
       }
       if (quickStratSel && liveStatus && liveStatus.strategy) {

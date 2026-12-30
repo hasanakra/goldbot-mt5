@@ -123,4 +123,18 @@ struct SLiveDiag
    }
 };
 
+struct STfSlotStatus
+{
+   string timeframe_label;
+   long   magic_number;
+   string strategy_key;
+   int    bars_count;
+   long   bars_evaluated;
+   double atr_ratio;
+   string status;
+   string strategy_diag;
+   string last_order_error;
+   int    open_count;
+};
+
 #endif // __GOLDBOT_CONFIG_MQH__
