@@ -4,7 +4,7 @@
 //|              Multi-Timeframe Parallel Engine (M1 + M5 + M15)     |
 //+------------------------------------------------------------------+
 #property copyright "GoldBot Project"
-#property version   "2.40"
+#property version   "2.41"
 #property description "Modular XAUUSD EA with Parallel Multi-Timeframe Slots (M1/M5/M15), Instant 5s Hot-Switch, Breakeven + Trailing Stop & Live Diagnostics"
 
 #include <Trade\Trade.mqh>
@@ -761,13 +761,13 @@ int OnInit()
 
    SymbolSelect(g_base_cfg.symbol, true);
    g_logger.Init();
-   EventSetTimer(5);
+   EventSetTimer(1);
 
    if(!InitAllSlots())
       return INIT_FAILED;
 
    RefreshAndExportLive();
-   Print("[GoldBot] v2.40 Multi-TF Engine initialized on ", g_base_cfg.symbol,
+   Print("[GoldBot] v2.41 Multi-TF Engine initialized on ", g_base_cfg.symbol,
          " | Active slots: ", g_slot_count, " (", g_active_tfs_spec, ")",
          " | Risk=", DoubleToString(g_base_cfg.risk_per_trade_pct, 2), "%",
          " DailyLoss=", DoubleToString(g_base_cfg.daily_loss_limit_pct, 0), "%",
@@ -786,7 +786,7 @@ void OnTimer()
    if(CheckLiveCommand())
       return;
    ProcessAllSlots();
-   if(TimeGMT() - g_last_export_time >= 10)
+   if(TimeGMT() != g_last_export_time)
       RefreshAndExportLive();
 }
 

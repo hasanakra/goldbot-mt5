@@ -43,9 +43,14 @@
     const url = forceFresh ? `data/live_status.json?t=${Date.now()}` : "data/live_status.json";
     try {
       const res = await fetch(url, { cache: "no-store" });
+      if (res.status === 401 && window.location.pathname !== "/login") {
+        window.location.href = "/login";
+        return liveStatus || { connected: false, open_positions: [] };
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return await res.json();
     } catch (err) {
+      if (forceFresh && liveStatus && liveStatus.connected) return liveStatus;
       if (window.LIVE_MT5_STATUS) return window.LIVE_MT5_STATUS;
       return { connected: false, status_message_ar: "لم يتم العثور على ملف الحالة الحية بعد.", open_positions: [] };
     }
@@ -926,13 +931,33 @@
       }
 
       if (!livePollTimer) {
-        livePollTimer = setInterval(async () => {
-          if (vpsPanelAvailable && activeStrategyKey === "live") {
+        let pollTick = 0;
+        let pollBusy = false;
+        const runLiveTick = async (forceAlerts = false) => {
+          if (pollBusy) return;
+          if (document.visibilityState === "hidden") return;
+          if (!vpsPanelAvailable || activeStrategyKey !== "live") return;
+          pollBusy = true;
+          try {
             liveStatus = await loadLiveStatus(true);
             renderLiveView(liveStatus);
-            await refreshAlerts();
+            pollTick += 1;
+            if (forceAlerts || pollTick % 5 === 0) {
+              await refreshAlerts();
+            }
+          } catch (_) {
+          } finally {
+            pollBusy = false;
           }
-        }, 10000);
+        };
+        livePollTimer = setInterval(() => {
+          runLiveTick(false);
+        }, 1000);
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") {
+            runLiveTick(true);
+          }
+        });
       }
     } catch (_) {
       // Static hosting (GitHub Pages) - keep VPS card hidden
