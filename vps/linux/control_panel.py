@@ -463,17 +463,18 @@ def _trade_alert_watcher() -> None:
                         sl = pos.get("sl", 0)
                         tp = pos.get("tp", 0)
                         strat = live_data.get("strategy", "")
-                        tf = str(live_data.get("timeframe", "")).replace("PERIOD_", "")
+                        tf = str(pos.get("timeframe") or live_data.get("timeframe", "")).replace("PERIOD_", "").strip()
+                        tf_tag = f" ({tf})" if tf else ""
                         body = (
                             f"🟢 فتح صفقة جديدة #{tkt}\n"
-                            f"{sym} ({tf}) | {direction} | اللوت: {lots}\n"
+                            f"{sym}{tf_tag} | {direction} | اللوت: {lots}\n"
                             f"الدخول: {entry} | SL: {sl} | TP: {tp}\n"
                             f"الاستراتيجية: {strat}"
                         )
-                        record_alert("open", f"فتح صفقة {direction} {sym}", body)
+                        record_alert("open", f"فتح صفقة {direction} {sym}{tf_tag}", body)
                         _dispatch_notifications(
-                            f"🟢 GoldBot: فتح {direction} {sym}",
-                            f"GoldBot: Open {direction} {sym}",
+                            f"🟢 GoldBot: فتح {direction} {sym}{tf_tag}",
+                            f"GoldBot: Open {direction} {sym}{tf_tag}",
                             body,
                             tag=f"open-{tkt}",
                             ntfy_tags="chart_with_upwards_trend",
@@ -489,15 +490,17 @@ def _trade_alert_watcher() -> None:
                             if secured:
                                 breakeven_notified.add(tkt)
                                 sym = pos.get("symbol", "XAUUSD")
+                                tf = str(pos.get("timeframe") or "").replace("PERIOD_", "").strip()
+                                tf_tag = f" ({tf})" if tf else ""
                                 body = (
                                     f"🛡️ تم تأمين الصفقة #{tkt} (بدون خسارة!)\n"
-                                    f"{sym} | {d} | الدخول: {op} ← الستوب الجديد: {sl}\n"
+                                    f"{sym}{tf_tag} | {d} | الدخول: {op} ← الستوب الجديد: {sl}\n"
                                     f"الربح العائم الآن: {pnl:+.2f}$"
                                 )
-                                record_alert("info", f"🛡️ تأمين صفقة {d} {sym}", body)
+                                record_alert("info", f"🛡️ تأمين صفقة {d} {sym}{tf_tag}", body)
                                 _dispatch_notifications(
-                                    f"🛡️ GoldBot: تم تأمين {d} {sym}",
-                                    f"GoldBot: Breakeven {d} {sym}",
+                                    f"🛡️ GoldBot: تم تأمين {d} {sym}{tf_tag}",
+                                    f"GoldBot: Breakeven {d} {sym}{tf_tag}",
                                     body,
                                     tag=f"be-{tkt}",
                                     ntfy_tags="shield",
@@ -527,35 +530,42 @@ def _trade_alert_watcher() -> None:
                         entry_px = row.get("entry_price", "-")
                         exit_px = row.get("exit_price", "-")
                         lots_val = row.get("lots", "-")
+                        strat_str = str(row.get("strategy", "")).strip().lower()
+                        row_tf = ""
+                        for suf in ("m1", "m5", "m15", "m30", "h1", "h4", "d1"):
+                            if strat_str.endswith(f"_{suf}"):
+                                row_tf = suf.upper()
+                                break
+                        tf_tag = f" ({row_tf})" if row_tf else ""
                         if reason == "TP":
                             icon = "🎯"
                             lbl = "هدف TP"
-                            ascii_title = f"GoldBot: TP HIT {sym} {pnl_val:+.2f}$"
+                            ascii_title = f"GoldBot: TP HIT {sym}{tf_tag} {pnl_val:+.2f}$"
                             tag = "trophy"
                         elif pnl_val > 0 and reason == "SL":
                             icon = "🛡️"
                             lbl = "ربح (تأمين / وقف متحرك)"
-                            ascii_title = f"GoldBot: TRAIL PROFIT {sym} {pnl_val:+.2f}$"
+                            ascii_title = f"GoldBot: TRAIL PROFIT {sym}{tf_tag} {pnl_val:+.2f}$"
                             tag = "shield"
                         elif pnl_val > 0:
                             icon = "🎯"
                             lbl = f"ربح ({reason})"
-                            ascii_title = f"GoldBot: PROFIT {sym} {pnl_val:+.2f}$"
+                            ascii_title = f"GoldBot: PROFIT {sym}{tf_tag} {pnl_val:+.2f}$"
                             tag = "trophy"
                         else:
                             icon = "🛑"
                             lbl = "وقف خسارة SL" if reason == "SL" else f"خسارة ({reason})"
-                            ascii_title = f"GoldBot: LOSS {sym} {pnl_val:+.2f}$"
+                            ascii_title = f"GoldBot: LOSS {sym}{tf_tag} {pnl_val:+.2f}$"
                             tag = "warning"
                         body = (
                             f"{icon} إغلاق صفقة — {lbl}\n"
-                            f"{sym} | {direction} | اللوت: {lots_val}\n"
+                            f"{sym}{tf_tag} | {direction} | اللوت: {lots_val}\n"
                             f"السعر: {entry_px} ← {exit_px}\n"
                             f"النتيجة: {pnl_val:+.2f}$ | الرصيد: {bal}$"
                         )
-                        record_alert("win" if pnl_val > 0 else "loss", f"{icon} {lbl}", body)
+                        record_alert("win" if pnl_val > 0 else "loss", f"{icon} {lbl}{tf_tag}", body)
                         _dispatch_notifications(
-                            f"{icon} GoldBot: {lbl} ({pnl_val:+.2f}$)",
+                            f"{icon} GoldBot{tf_tag}: {lbl} ({pnl_val:+.2f}$)",
                             ascii_title,
                             body,
                             tag=f"close-{row.get('ticket', '')}",
@@ -1294,10 +1304,21 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
                 return
 
             symbol = str(payload.get("symbol", "XAUUSD")).strip().upper() or "XAUUSD"
-            timeframe = str(payload.get("timeframe", "H1")).strip().upper() or "H1"
-            if timeframe not in ("M1", "M5", "M15", "M30", "H1", "H4", "D1"):
+            raw_tf = str(payload.get("timeframe", "M1,M5,M15")).strip().upper().replace("+", ",") or "M1,M5,M15"
+            valid_tfs = ("M1", "M5", "M15", "M30", "H1", "H4", "D1")
+            tf_parts = [p.strip() for p in raw_tf.split(",") if p.strip()]
+            if not tf_parts or any(p not in valid_tfs for p in tf_parts):
                 self._send_json(400, {"ok": False, "error": "فريم غير صالح."})
                 return
+            # Deduplicate preserving order (max 4 parallel slots)
+            tf_list: list[str] = []
+            for p in tf_parts:
+                if p not in tf_list and len(tf_list) < 4:
+                    tf_list.append(p)
+            is_multi_tf = len(tf_list) > 1
+            chart_tf = tf_list[0]
+            tfs_spec = ",".join(tf_list) if is_multi_tf else ""
+            tf_display = "+".join(tf_list)
 
             try:
                 strategy_mode = int(payload.get("strategy_mode", 0))
@@ -1306,7 +1327,7 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
             if strategy_mode not in (0, 1, 2):
                 strategy_mode = 0
 
-            default_risk = 0.5 if timeframe in ("M1", "M5") else 1.0
+            default_risk = 0.5 if (is_multi_tf or chart_tf in ("M1", "M5")) else 1.0
             try:
                 risk_pct = float(payload.get("risk_pct", default_risk))
             except Exception:
@@ -1326,6 +1347,7 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
             preset_path = presets_dir / preset_name
             preset_content = (
                 f"InpStrategyMode={strategy_mode}\n"
+                f"InpMultiTimeframes={tfs_spec}\n"
                 f"InpRiskPerTradePct={risk_pct:.2f}\n"
                 f"InpDailyLossLimitPct={max_loss_pct:.2f}\n"
                 f"InpMaxDrawdownPct={max_loss_pct:.2f}\n"
@@ -1364,7 +1386,7 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
                 "Expert=GoldBot\\GoldBot_EA\n"
                 f"ExpertParameters={preset_name}\n"
                 f"Symbol={symbol}\n"
-                f"Period={timeframe}\n"
+                f"Period={chart_tf}\n"
             )
             MT5_CONFIG_DIR.mkdir(parents=True, exist_ok=True)
             ini_path = MT5_CONFIG_DIR / "goldbot_attach.ini"
@@ -1388,12 +1410,12 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
                         goldbot_dir = Path(live_file).parent
                         override_path = goldbot_dir / "runtime_override.txt"
                         override_path.write_text(
-                            f"strategy_mode={strategy_mode}\nrisk_pct={risk_pct:.2f}\ndaily_loss_limit_pct={max_loss_pct:.2f}\nmax_drawdown_pct={max_loss_pct:.2f}\n",
+                            f"strategy_mode={strategy_mode}\nrisk_pct={risk_pct:.2f}\ndaily_loss_limit_pct={max_loss_pct:.2f}\nmax_drawdown_pct={max_loss_pct:.2f}\ntimeframes={tfs_spec}\n",
                             encoding="utf-8",
                         )
                         cmd_path = goldbot_dir / "live_command.txt"
                         cmd_path.write_text(
-                            f"symbol={symbol}\ntimeframe={timeframe}\nstrategy_mode={strategy_mode}\nrisk_pct={risk_pct:.2f}\ndaily_loss_limit_pct={max_loss_pct:.2f}\nmax_drawdown_pct={max_loss_pct:.2f}\n",
+                            f"symbol={symbol}\ntimeframe={chart_tf}\ntimeframes={tfs_spec}\nstrategy_mode={strategy_mode}\nrisk_pct={risk_pct:.2f}\ndaily_loss_limit_pct={max_loss_pct:.2f}\nmax_drawdown_pct={max_loss_pct:.2f}\n",
                             encoding="utf-8",
                         )
                         for p in (override_path, cmd_path):
@@ -1415,7 +1437,7 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
                     {
                         "ok": True,
                         "instant": True,
-                        "output": f"⚡ تم التبديل الفوري إلى {symbol} {timeframe} — استراتيجية {strat_names[strategy_mode]} (مخاطرة {risk_pct:.1f}% | حد خسارة {max_loss_pct:.0f}%). يُطبّق خلال 5 ثواني بدون إعادة تشغيل MT5!",
+                        "output": f"⚡ تم التبديل الفوري إلى {symbol} {tf_display} — استراتيجية {strat_names[strategy_mode]} (مخاطرة {risk_pct:.1f}% | حد خسارة {max_loss_pct:.0f}%). يُطبّق خلال 5 ثواني بدون إعادة تشغيل MT5!",
                     },
                 )
                 return
@@ -1427,7 +1449,7 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
                     {
                         "ok": True,
                         "instant": False,
-                        "output": f"تم التحويل إلى {symbol} {timeframe} — استراتيجية {strat_names[strategy_mode]} (مخاطرة {risk_pct:.1f}% | حد خسارة {max_loss_pct:.0f}%). انتظر إقلاع MT5 لتحديث الحالة الحية.",
+                        "output": f"تم التحويل إلى {symbol} {tf_display} — استراتيجية {strat_names[strategy_mode]} (مخاطرة {risk_pct:.1f}% | حد خسارة {max_loss_pct:.0f}%). انتظر إقلاع MT5 لتحديث الحالة الحية.",
                     },
                 )
             else:

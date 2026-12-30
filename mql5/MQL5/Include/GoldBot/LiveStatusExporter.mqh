@@ -24,7 +24,14 @@ private:
 public:
    CLiveStatusExporter() : m_file_path("GoldBot\\live_status.json") {}
 
-   void Export(const SBotConfig &cfg, string strategy_key, const SLiveDiag &diag)
+   void Export(
+      const SBotConfig    &cfg,
+      string               strategy_key,
+      const SLiveDiag     &diag,
+      const STfSlotStatus &slots[],
+      int                  slot_count,
+      string               timeframe_display = ""
+   )
    {
       string   server       = AccountInfoString(ACCOUNT_SERVER);
       long     login        = AccountInfoInteger(ACCOUNT_LOGIN);
@@ -64,14 +71,25 @@ public:
          datetime p_time    = (datetime)PositionGetInteger(POSITION_TIME);
          string   p_comment = PositionGetString(POSITION_COMMENT);
          bool     is_bot    = (p_magic == cfg.magic_number);
+         string   p_tf      = "";
+         for(int s = 0; s < slot_count; s++)
+         {
+            if(p_magic == slots[s].magic_number)
+            {
+               is_bot = true;
+               p_tf   = slots[s].timeframe_label;
+               break;
+            }
+         }
 
          if(added > 0) pos_json += ",";
          pos_json += StringFormat(
-            "{\"ticket\":%I64u,\"symbol\":\"%s\",\"direction\":\"%s\",\"lots\":%.2f,"
+            "{\"ticket\":%I64u,\"symbol\":\"%s\",\"timeframe\":\"%s\",\"direction\":\"%s\",\"lots\":%.2f,"
             "\"open_price\":%.2f,\"current_price\":%.2f,\"sl\":%.2f,\"tp\":%.2f,"
             "\"profit\":%.2f,\"open_time\":\"%s\",\"comment\":\"%s\",\"is_bot\":%s}",
             ticket,
             JsonEscape(p_sym),
+            JsonEscape(p_tf),
             p_dir,
             p_lots,
             p_open,
@@ -86,6 +104,35 @@ public:
          added++;
       }
       pos_json += "]";
+
+      string slots_json = "[";
+      string active_tfs_json = "[";
+      for(int s = 0; s < slot_count; s++)
+      {
+         if(s > 0)
+         {
+            slots_json += ",";
+            active_tfs_json += ",";
+         }
+         active_tfs_json += "\"" + JsonEscape(slots[s].timeframe_label) + "\"";
+         slots_json += StringFormat(
+            "{\"timeframe\":\"%s\",\"magic\":%I64d,\"strategy_key\":\"%s\","
+            "\"bars_count\":%d,\"bars_evaluated\":%I64d,\"atr_ratio\":%.2f,"
+            "\"status\":\"%s\",\"strategy_diag\":\"%s\",\"last_order_error\":\"%s\",\"open_count\":%d}",
+            JsonEscape(slots[s].timeframe_label),
+            slots[s].magic_number,
+            JsonEscape(slots[s].strategy_key),
+            slots[s].bars_count,
+            slots[s].bars_evaluated,
+            slots[s].atr_ratio,
+            JsonEscape(slots[s].status),
+            JsonEscape(slots[s].strategy_diag),
+            JsonEscape(slots[s].last_order_error),
+            slots[s].open_count
+         );
+      }
+      slots_json += "]";
+      active_tfs_json += "]";
 
       string diag_json = StringFormat(
          "{\"bid\":%.3f,\"ask\":%.3f,\"digits\":%d,\"spread_points\":%I64d,"
@@ -106,10 +153,12 @@ public:
          JsonEscape(diag.last_order_error)
       );
 
+      string tf_out = (timeframe_display != "") ? timeframe_display : EnumToString(cfg.timeframe);
+
       string json = StringFormat(
          "{\n"
          "  \"connected\": true,\n"
-         "  \"ea_version\": \"2.32\",\n"
+         "  \"ea_version\": \"2.40\",\n"
          "  \"updated_at_utc\": \"%s\",\n"
          "  \"broker_server\": \"%s\",\n"
          "  \"account_login\": %I64d,\n"
@@ -124,11 +173,13 @@ public:
          "  \"algo_trading_enabled\": %s,\n"
          "  \"symbol\": \"%s\",\n"
          "  \"timeframe\": \"%s\",\n"
+         "  \"active_timeframes\": %s,\n"
          "  \"strategy\": \"%s\",\n"
          "  \"risk_per_trade_pct\": %.2f,\n"
          "  \"daily_loss_limit_pct\": %.2f,\n"
          "  \"max_drawdown_pct\": %.2f,\n"
          "  \"diagnostics\": %s,\n"
+         "  \"timeframe_slots\": %s,\n"
          "  \"open_positions\": %s\n"
          "}\n",
          updated_str,
@@ -144,12 +195,14 @@ public:
          floating_pnl,
          algo_ok ? "true" : "false",
          JsonEscape(cfg.symbol),
-         EnumToString(cfg.timeframe),
+         JsonEscape(tf_out),
+         active_tfs_json,
          JsonEscape(strategy_key),
          cfg.risk_per_trade_pct,
          cfg.daily_loss_limit_pct,
          cfg.max_drawdown_pct,
          diag_json,
+         slots_json,
          pos_json
       );
 
