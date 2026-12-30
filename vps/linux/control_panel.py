@@ -566,7 +566,14 @@ def _trade_alert_watcher() -> None:
         time.sleep(1)
 
 
+_RELAUNCH_LOCK = threading.Lock()
+_LAST_RELAUNCH_TS = 0.0
+
+
 def _relaunch_mt5_with_ini(ini_filename: str) -> Tuple[bool, str]:
+    global _LAST_RELAUNCH_TS
+    with _RELAUNCH_LOCK:
+        _LAST_RELAUNCH_TS = time.time()
     subprocess.run(
         ["docker", "exec", "-u", "abc", "goldbot-mt5", "pkill", "-f", "terminal64.exe"],
         capture_output=True,
@@ -586,6 +593,53 @@ def _relaunch_mt5_with_ini(ini_filename: str) -> Tuple[bool, str]:
         ],
         timeout=20,
     )
+
+
+def _mt5_auto_recovery_watchdog() -> None:
+    """Automatically re-attach GoldBot_EA if Docker/MT5 restarts and live_status.json goes stale."""
+    time.sleep(90)
+    awaiting_recovery = False
+    while True:
+        try:
+            attach_ini = MT5_CONFIG_DIR / "goldbot_attach.ini"
+            if attach_ini.exists():
+                live_file = find_first("**/Common/Files/GoldBot/live_status.json")
+                if live_file and os.path.exists(live_file):
+                    age = time.time() - os.path.getmtime(live_file)
+                    if awaiting_recovery and age < 60:
+                        awaiting_recovery = False
+                        body = "✅ تم استعادة اتصال MT5 والإكسبرت بنجاح وعاد السعر للعمل تلقائياً!"
+                        record_alert("info", "✅ استعادة MT5 بنجاح", body)
+                        _dispatch_notifications(
+                            "✅ GoldBot: عاد البوت للعمل",
+                            "GoldBot: MT5 Recovered",
+                            body,
+                            tag="mt5-recovered",
+                            ntfy_tags="white_check_mark",
+                        )
+                    elif age > 240:
+                        with _RELAUNCH_LOCK:
+                            since_last = time.time() - _LAST_RELAUNCH_TS
+                        status = get_container_status()
+                        if status.startswith("Up") and since_last > 600:
+                            awaiting_recovery = True
+                            ok, _out = _relaunch_mt5_with_ini("goldbot_attach.ini")
+                            mins = int(age // 60)
+                            body = (
+                                f"♻️ توقف تحديث الإكسبرت منذ {mins} دقيقة (غالباً بسبب إعادة تشغيل الحاوية).\n"
+                                f"{'تمت إعادة تشغيل MT5 واستعادة الإكسبرت تلقائياً (يحتاج ~3 دقائق للإقلاع).' if ok else 'تعذرت إعادة التشغيل التلقائي — راجع السيرفر.'}"
+                            )
+                            record_alert("info", "♻️ استعادة تلقائية لـ MT5", body)
+                            _dispatch_notifications(
+                                "♻️ GoldBot: استعادة MT5 تلقائياً",
+                                "GoldBot: Auto-Recovering MT5",
+                                body,
+                                tag="mt5-recovering",
+                                ntfy_tags="arrows_counterclockwise",
+                            )
+        except Exception:
+            pass
+        time.sleep(30)
 
 
 SESSION_COOKIE_NAME = "goldbot_session"
@@ -1474,6 +1528,8 @@ def main() -> None:
     load_alerts_config()
     watcher = threading.Thread(target=_trade_alert_watcher, daemon=True)
     watcher.start()
+    watchdog = threading.Thread(target=_mt5_auto_recovery_watchdog, daemon=True)
+    watchdog.start()
     print(f"GoldBot Private Control Panel listening on http://{host}:{port} (user: {user})")
     server = ThreadingHTTPServer((host, port), ControlPanelHandler)
     server.serve_forever()
