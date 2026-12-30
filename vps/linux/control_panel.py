@@ -1313,6 +1313,12 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
                 risk_pct = default_risk
             risk_pct = max(0.1, min(5.0, risk_pct))
 
+            try:
+                max_loss_pct = float(payload.get("max_loss_pct", 50.0))
+            except Exception:
+                max_loss_pct = 50.0
+            max_loss_pct = max(1.0, min(100.0, max_loss_pct))
+
             strat_names = {0: "Session Breakout", 1: "Trend Pullback", 2: "Mean Reversion"}
             preset_name = "goldbot_params.set"
             presets_dir = MT5_CONFIG_DIR / ".wine" / "drive_c" / "Program Files" / "MetaTrader 5" / "MQL5" / "Presets"
@@ -1321,7 +1327,8 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
             preset_content = (
                 f"InpStrategyMode={strategy_mode}\n"
                 f"InpRiskPerTradePct={risk_pct:.2f}\n"
-                "InpDailyLossLimitPct=3.00\n"
+                f"InpDailyLossLimitPct={max_loss_pct:.2f}\n"
+                f"InpMaxDrawdownPct={max_loss_pct:.2f}\n"
                 "InpBlockExtremeVol=true\n"
                 "InpMaxSpreadPoints=100\n"
             )
@@ -1381,12 +1388,12 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
                         goldbot_dir = Path(live_file).parent
                         override_path = goldbot_dir / "runtime_override.txt"
                         override_path.write_text(
-                            f"strategy_mode={strategy_mode}\nrisk_pct={risk_pct:.2f}\n",
+                            f"strategy_mode={strategy_mode}\nrisk_pct={risk_pct:.2f}\ndaily_loss_limit_pct={max_loss_pct:.2f}\nmax_drawdown_pct={max_loss_pct:.2f}\n",
                             encoding="utf-8",
                         )
                         cmd_path = goldbot_dir / "live_command.txt"
                         cmd_path.write_text(
-                            f"symbol={symbol}\ntimeframe={timeframe}\nstrategy_mode={strategy_mode}\nrisk_pct={risk_pct:.2f}\n",
+                            f"symbol={symbol}\ntimeframe={timeframe}\nstrategy_mode={strategy_mode}\nrisk_pct={risk_pct:.2f}\ndaily_loss_limit_pct={max_loss_pct:.2f}\nmax_drawdown_pct={max_loss_pct:.2f}\n",
                             encoding="utf-8",
                         )
                         for p in (override_path, cmd_path):
@@ -1408,7 +1415,7 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
                     {
                         "ok": True,
                         "instant": True,
-                        "output": f"⚡ تم التبديل الفوري إلى {symbol} {timeframe} — استراتيجية {strat_names[strategy_mode]} (مخاطرة {risk_pct:.1f}%). يُطبّق خلال 5 ثواني بدون إعادة تشغيل MT5!",
+                        "output": f"⚡ تم التبديل الفوري إلى {symbol} {timeframe} — استراتيجية {strat_names[strategy_mode]} (مخاطرة {risk_pct:.1f}% | حد خسارة {max_loss_pct:.0f}%). يُطبّق خلال 5 ثواني بدون إعادة تشغيل MT5!",
                     },
                 )
                 return
@@ -1420,7 +1427,7 @@ class ControlPanelHandler(BaseHTTPRequestHandler):
                     {
                         "ok": True,
                         "instant": False,
-                        "output": f"تم التحويل إلى {symbol} {timeframe} — استراتيجية {strat_names[strategy_mode]} (مخاطرة {risk_pct:.1f}%). انتظر إقلاع MT5 لتحديث الحالة الحية.",
+                        "output": f"تم التحويل إلى {symbol} {timeframe} — استراتيجية {strat_names[strategy_mode]} (مخاطرة {risk_pct:.1f}% | حد خسارة {max_loss_pct:.0f}%). انتظر إقلاع MT5 لتحديث الحالة الحية.",
                     },
                 )
             else:

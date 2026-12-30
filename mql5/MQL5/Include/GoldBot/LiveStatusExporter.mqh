@@ -109,7 +109,7 @@ public:
       string json = StringFormat(
          "{\n"
          "  \"connected\": true,\n"
-         "  \"ea_version\": \"2.31\",\n"
+         "  \"ea_version\": \"2.32\",\n"
          "  \"updated_at_utc\": \"%s\",\n"
          "  \"broker_server\": \"%s\",\n"
          "  \"account_login\": %I64d,\n"
@@ -125,6 +125,9 @@ public:
          "  \"symbol\": \"%s\",\n"
          "  \"timeframe\": \"%s\",\n"
          "  \"strategy\": \"%s\",\n"
+         "  \"risk_per_trade_pct\": %.2f,\n"
+         "  \"daily_loss_limit_pct\": %.2f,\n"
+         "  \"max_drawdown_pct\": %.2f,\n"
          "  \"diagnostics\": %s,\n"
          "  \"open_positions\": %s\n"
          "}\n",
@@ -143,6 +146,9 @@ public:
          JsonEscape(cfg.symbol),
          EnumToString(cfg.timeframe),
          JsonEscape(strategy_key),
+         cfg.risk_per_trade_pct,
+         cfg.daily_loss_limit_pct,
+         cfg.max_drawdown_pct,
          diag_json,
          pos_json
       );

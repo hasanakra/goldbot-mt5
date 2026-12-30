@@ -4,7 +4,7 @@
 //|              Mirrors Python cloud backtest engine & dashboard    |
 //+------------------------------------------------------------------+
 #property copyright "GoldBot Project"
-#property version   "2.31"
+#property version   "2.32"
 #property description "Modular XAUUSD EA with Instant 5s Hot-Switch, Auto M1/M5 Scalping SL/TP, Breakeven + Trailing Stop & Live Diagnostics"
 
 #include <Trade\Trade.mqh>
@@ -24,8 +24,8 @@ input int                InpBrokerUtcOffsetHours = 2;                      // Br
 
 //--- Risk Management Inputs
 input double             InpRiskPerTradePct      = 1.0;                    // Risk per trade (%)
-input double             InpDailyLossLimitPct    = 3.0;                    // Daily loss limit (%)
-input double             InpMaxDrawdownPct       = 10.0;                   // Max drawdown guard (%)
+input double             InpDailyLossLimitPct    = 50.0;                   // Daily loss limit (%)
+input double             InpMaxDrawdownPct       = 50.0;                   // Max drawdown guard (%)
 input int                InpMaxSpreadPoints      = 100;                    // Max spread (points, auto x10 on 3-digit)
 input int                InpSlippagePoints       = 10;                     // Max deviation/slippage (points)
 input bool               InpBlockExtremeVol      = true;                   // Block NewsSpike (ATR ratio >= threshold)
@@ -168,12 +168,14 @@ void SaveRuntimeOverride()
 {
    int handle = FileOpen("GoldBot\\runtime_override.txt", FILE_WRITE | FILE_TXT | FILE_COMMON | FILE_ANSI);
    if(handle == INVALID_HANDLE) return;
-   FileWriteString(handle, StringFormat("strategy_mode=%d\nrisk_pct=%.2f\n", (int)g_cfg.strategy_mode, g_cfg.risk_per_trade_pct));
+   FileWriteString(handle, StringFormat("strategy_mode=%d\nrisk_pct=%.2f\ndaily_loss_limit_pct=%.2f\nmax_drawdown_pct=%.2f\n",
+      (int)g_cfg.strategy_mode, g_cfg.risk_per_trade_pct, g_cfg.daily_loss_limit_pct, g_cfg.max_drawdown_pct));
    FileClose(handle);
 }
 
-void LoadRuntimeOverride()
+void LoadRuntimeOverride(bool &has_loss_override)
 {
+   has_loss_override = false;
    if(!FileIsExist("GoldBot\\runtime_override.txt", FILE_COMMON)) return;
    int handle = FileOpen("GoldBot\\runtime_override.txt", FILE_READ | FILE_TXT | FILE_COMMON | FILE_ANSI);
    if(handle == INVALID_HANDLE) return;
@@ -198,6 +200,24 @@ void LoadRuntimeOverride()
          if(rp >= 0.1 && rp <= 5.0)
             g_cfg.risk_per_trade_pct = rp;
       }
+      else if(k == "daily_loss_limit_pct")
+      {
+         double dl = StringToDouble(v);
+         if(dl >= 1.0 && dl <= 100.0)
+         {
+            g_cfg.daily_loss_limit_pct = dl;
+            has_loss_override = true;
+         }
+      }
+      else if(k == "max_drawdown_pct")
+      {
+         double dd = StringToDouble(v);
+         if(dd >= 1.0 && dd <= 100.0)
+         {
+            g_cfg.max_drawdown_pct = dd;
+            has_loss_override = true;
+         }
+      }
    }
    FileClose(handle);
 }
@@ -214,6 +234,8 @@ bool CheckLiveCommand()
    ENUM_TIMEFRAMES target_tf = g_cfg.timeframe;
    int target_sm = (int)g_cfg.strategy_mode;
    double target_risk = g_cfg.risk_per_trade_pct;
+   double target_daily_loss = g_cfg.daily_loss_limit_pct;
+   double target_max_dd = g_cfg.max_drawdown_pct;
 
    while(!FileIsEnding(handle))
    {
@@ -224,10 +246,18 @@ bool CheckLiveCommand()
       string v = StringSubstr(line, eq + 1);
       StringTrimLeft(k); StringTrimRight(k);
       StringTrimLeft(v); StringTrimRight(v);
-      if(k == "symbol" && v != "")         target_sym  = v;
-      else if(k == "timeframe" && v != "") target_tf   = ParseTimeframeStr(v);
-      else if(k == "strategy_mode")        target_sm   = (int)StringToInteger(v);
-      else if(k == "risk_pct")             target_risk = StringToDouble(v);
+      if(k == "symbol" && v != "")                target_sym  = v;
+      else if(k == "timeframe" && v != "")        target_tf   = ParseTimeframeStr(v);
+      else if(k == "strategy_mode")               target_sm   = (int)StringToInteger(v);
+      else if(k == "risk_pct")                    target_risk = StringToDouble(v);
+      else if(k == "daily_loss_limit_pct")        target_daily_loss = StringToDouble(v);
+      else if(k == "max_drawdown_pct")            target_max_dd = StringToDouble(v);
+      else if(k == "max_loss_pct")
+      {
+         double ml = StringToDouble(v);
+         target_daily_loss = ml;
+         target_max_dd = ml;
+      }
    }
    FileClose(handle);
    FileDelete(cmd_path, FILE_COMMON);
@@ -236,13 +266,19 @@ bool CheckLiveCommand()
       g_cfg.strategy_mode = (ENUM_STRATEGY_MODE)target_sm;
    if(target_risk >= 0.1 && target_risk <= 5.0)
       g_cfg.risk_per_trade_pct = target_risk;
+   if(target_daily_loss >= 1.0 && target_daily_loss <= 100.0)
+      g_cfg.daily_loss_limit_pct = target_daily_loss;
+   if(target_max_dd >= 1.0 && target_max_dd <= 100.0)
+      g_cfg.max_drawdown_pct = target_max_dd;
    SaveRuntimeOverride();
 
    if(target_sym != g_cfg.symbol || target_tf != g_cfg.timeframe)
    {
       SymbolSelect(target_sym, true);
       Print("[GoldBot] Instant hot-switch chart to ", target_sym, " ", EnumToString(target_tf),
-            " (strategy_mode=", (int)g_cfg.strategy_mode, " risk=", DoubleToString(g_cfg.risk_per_trade_pct, 2), "%)");
+            " (strategy_mode=", (int)g_cfg.strategy_mode, " risk=", DoubleToString(g_cfg.risk_per_trade_pct, 2),
+            "% DailyLoss=", DoubleToString(g_cfg.daily_loss_limit_pct, 0),
+            "% MaxDD=", DoubleToString(g_cfg.max_drawdown_pct, 0), "%)");
       ChartSetSymbolPeriod(0, target_sym, target_tf);
       return true;
    }
@@ -254,7 +290,9 @@ bool CheckLiveCommand()
    g_last_bar_time = 0;
    Print("[GoldBot] Instant hot-switch applied in-place: ", g_strategy.Name(),
          " on ", g_cfg.symbol, " ", EnumToString(g_cfg.timeframe),
-         " (risk=", DoubleToString(g_cfg.risk_per_trade_pct, 2), "%)");
+         " (risk=", DoubleToString(g_cfg.risk_per_trade_pct, 2),
+         "% DailyLoss=", DoubleToString(g_cfg.daily_loss_limit_pct, 0),
+         "% MaxDD=", DoubleToString(g_cfg.max_drawdown_pct, 0), "%)");
    RefreshAndExportLive("Hot-switched to " + g_strategy.Name());
    return true;
 }
@@ -467,7 +505,14 @@ int OnInit()
       }
    }
 
-   LoadRuntimeOverride();
+   bool has_loss_override = false;
+   LoadRuntimeOverride(has_loss_override);
+   // Migrate legacy pre-v2.32 goldbot_params.set that hardcoded InpDailyLossLimitPct=3.00 without InpMaxDrawdownPct
+   if(!has_loss_override && MathAbs(InpDailyLossLimitPct - 3.0) < 0.001 && MathAbs(InpMaxDrawdownPct - 50.0) < 0.001)
+   {
+      g_cfg.daily_loss_limit_pct = 50.0;
+      Print("[GoldBot] Migrated legacy 3.0% preset daily limit -> 50.0%");
+   }
    g_last_bar_time = 0;
 
    SymbolSelect(g_cfg.symbol, true);
@@ -485,9 +530,11 @@ int OnInit()
       return INIT_FAILED;
 
    RefreshAndExportLive("Waiting for next bar / signal");
-   Print("[GoldBot] v2.31 Initialized strategy: ", g_strategy.Name(),
+   Print("[GoldBot] v2.32 Initialized strategy: ", g_strategy.Name(),
          " on ", g_cfg.symbol, " ", EnumToString(g_cfg.timeframe),
          " | Risk=", DoubleToString(g_cfg.risk_per_trade_pct, 2), "%",
+         " DailyLoss=", DoubleToString(g_cfg.daily_loss_limit_pct, 0), "%",
+         " MaxDD=", DoubleToString(g_cfg.max_drawdown_pct, 0), "%",
          " | SL=", DoubleToString(g_cfg.tp_sl_atr_mult, 1), "x TP=", DoubleToString(g_cfg.tp_tp_atr_mult, 1),
          "x BE=", DoubleToString(g_cfg.breakeven_atr_mult, 1), "x Trail=", DoubleToString(g_active_trail_mult, 1), "x",
          " | Digits=", g_diag.digits, " Spread=", g_diag.spread_points,

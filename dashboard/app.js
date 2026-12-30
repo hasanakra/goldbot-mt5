@@ -114,6 +114,12 @@
           `<span>Ticks: <strong style="color:var(--text);">${d.ticks_count ?? 0}</strong></span>` +
           `<span>Evaluated: <strong style="color:var(--text);">${d.bars_evaluated ?? 0}</strong></span>` +
           `<span>ATR Ratio: <strong style="color:var(--text);">${Number(d.atr_ratio || 0).toFixed(2)}x</strong></span>` +
+          (data.risk_per_trade_pct != null
+            ? `<span>Risk: <strong style="color:var(--text);">${Number(data.risk_per_trade_pct).toFixed(1)}%</strong></span>`
+            : "") +
+          (data.daily_loss_limit_pct != null
+            ? `<span>Loss Limit: <strong style="color:var(--text);">${Number(data.daily_loss_limit_pct).toFixed(0)}% / DD ${Number(data.max_drawdown_pct ?? data.daily_loss_limit_pct).toFixed(0)}%</strong></span>`
+            : "") +
           `</div>` +
           (d.strategy_diag
             ? `<div style="margin-top:6px;color:var(--text);font-family:monospace;font-size:0.8rem;" dir="ltr">${esc(d.strategy_diag)}</div>`
@@ -619,6 +625,7 @@
       const quickTfSel = document.getElementById("quickTimeframe");
       const quickStratSel = document.getElementById("quickStrategy");
       const quickRiskSel = document.getElementById("quickRisk");
+      const quickMaxLossSel = document.getElementById("quickMaxLoss");
       const quickSymInput = document.getElementById("quickSymbol");
       if (quickTfSel && liveStatus && liveStatus.timeframe) {
         const cleanTf = String(liveStatus.timeframe).replace("PERIOD_", "").toUpperCase();
@@ -627,6 +634,14 @@
       if (quickStratSel && liveStatus && liveStatus.strategy) {
         const sMap = { session_breakout: "0", trend_pullback: "1", mean_reversion: "2" };
         if (sMap[liveStatus.strategy] !== undefined) quickStratSel.value = sMap[liveStatus.strategy];
+      }
+      if (quickRiskSel && liveStatus && liveStatus.risk_per_trade_pct != null) {
+        const rVal = Number(liveStatus.risk_per_trade_pct).toFixed(1);
+        if ([...quickRiskSel.options].some((o) => o.value === rVal)) quickRiskSel.value = rVal;
+      }
+      if (quickMaxLossSel && liveStatus && liveStatus.daily_loss_limit_pct != null) {
+        const mlVal = String(Math.round(Number(liveStatus.daily_loss_limit_pct)));
+        if ([...quickMaxLossSel.options].some((o) => o.value === mlVal)) quickMaxLossSel.value = mlVal;
       }
       if (quickSymInput && liveStatus && liveStatus.symbol) {
         quickSymInput.value = liveStatus.symbol;
@@ -639,6 +654,7 @@
           const timeframe = quickTfSel ? quickTfSel.value : "H1";
           const strategy_mode = quickStratSel ? Number(quickStratSel.value) : 0;
           const risk_pct = quickRiskSel ? Number(quickRiskSel.value) : 0.5;
+          const max_loss_pct = quickMaxLossSel ? Number(quickMaxLossSel.value) : 50;
           const symbol = quickSymInput ? (quickSymInput.value.trim().toUpperCase() || "XAUUSD") : "XAUUSD";
           changeTfBtn.disabled = true;
           if (out) {
@@ -649,7 +665,7 @@
             const r = await fetch("/api/change-timeframe", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ timeframe, symbol, strategy_mode, risk_pct }),
+              body: JSON.stringify({ timeframe, symbol, strategy_mode, risk_pct, max_loss_pct }),
             });
             const j = await r.json();
             if (out) out.textContent = (j.ok ? "✅ " : "❌ ") + (j.output || j.error || "");
